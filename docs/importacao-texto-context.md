@@ -48,4 +48,4 @@ A resolução é armazenada no campo existente de explicação da questão; não
 
 `PATCH /api/exam-imports/:id/candidates/:candidateId` aceita `resolution` (até 20 mil caracteres) e `adoteNote` (até 8 mil), além dos campos já existentes. O cadastro final continua usando `POST /api/questions` com `answerGuide`/`answerBlocks` para a resolução.
 
-No formato de questões Certo/Errado (`**1.**` no enunciado, gabarito em tabela e `## Comentários`), `NOTE E ADOTE:` também é aceito logo após o enunciado. O conteúdo vai para o campo de observação, não para o enunciado. Um exemplo completo, com 30 itens de química sobre balanceamento, massa molar e relação mol × mol, está em `samples/quimica-verdadeiro-falso-30.md`.
+No formato de questões Certo/Errado (`**1.**` no enunciado, gabarito em tabela e `## Comentários`), `NOTE E ADOTE:` também é aceito logo após o enunciado. O conteúdo vai para o campo de observação, não para o enunciado.
