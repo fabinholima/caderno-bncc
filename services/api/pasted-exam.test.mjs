@@ -428,3 +428,49 @@ test('server maps catalog names to discipline, grade and deepest topic and rejec
     pool.connect = original;
   }
 });
+
+test('Certo/Errado Markdown keeps NOTE E ADOTE out of the statement and into adoteNote', () => {
+  const [withNote, withoutNote] = parsePastedExam(
+    [
+      '## Bloco 1: Massa molar',
+      '**1.** A massa molar do H2SO4 é 98 g/mol.',
+      '**NOTE E ADOTE:** Massas molares (g/mol): H = 1; O = 16; S = 32.',
+      '**2.** Enunciado suficientemente longo para revisar sem nota.',
+      '',
+      '## Gabarito',
+      '| Questão | Gabarito | Questão | Gabarito |',
+      '| --- | --- | --- | --- |',
+      '| 1 | C | 2 | E |',
+      '',
+      '## Comentários',
+      '**1. CERTO.** Cálculo da massa molar.',
+      '**2. ERRADO.** Sem nota.',
+    ].join('\n'),
+  );
+  assert.equal(withNote.statement, 'A massa molar do H2SO4 é 98 g/mol.');
+  assert.equal(
+    withNote.adoteNote,
+    'Massas molares (g/mol): H = 1; O = 16; S = 32.',
+  );
+  assert.equal(withNote.correctAnswers[0], 'A');
+  assert.equal(withNote.alternatives.B, 'Errado');
+  assert.equal(withoutNote.adoteNote, '');
+  assert.doesNotMatch(withNote.rawText, /ADOTE/);
+  assert.throws(
+    () =>
+      parsePastedExam(
+        [
+          '**1.** Enunciado suficientemente longo para revisar a nota.',
+          'NOTE E ADOTE: primeira nota.',
+          'ADOTE: segunda nota.',
+          '',
+          '## Gabarito',
+          '| 1 | C |',
+          '',
+          '## Comentários',
+          '**1. CERTO.** Comentário.',
+        ].join('\n'),
+      ),
+    /NOTE E ADOTE repetido/,
+  );
+});

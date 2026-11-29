@@ -18,7 +18,7 @@ HABILIDADE: EM13CNT301
 Enunciado da questão...
 ```
 
-`GABARITO: C` é opcional. Para respostas múltiplas, use `GABARITO: A, C`. `RESOLUÇÃO:` inicia uma resolução opcional em ConTeXt puro. `NOTE E ADOTE:` separa uma observação opcional. `FIM DA QUESTÃO` pode encerrar o conteúdo. A resolução deve ser a última seção. Não cole títulos ou introduções antes da primeira questão.
+`GABARITO: C` é opcional. Para respostas múltiplas, use `GABARITO: A, C`. `RESOLUÇÃO:` inicia uma resolução opcional em ConTeXt puro. `NOTE E ADOTE:` (ou `ADOTE:`) separa uma observação opcional, com dados como massas molares e constantes, e vai até o fim da questão. `FIM DA QUESTÃO` pode encerrar o conteúdo. A resolução deve ser a última seção. Não cole títulos ou introduções antes da primeira questão.
 
 ```text
 QUESTÃO 1
@@ -47,3 +47,5 @@ A resolução é armazenada no campo existente de explicação da questão; não
 `POST /api/exam-imports`, autenticado, mantém os campos de fonte e recebe `pastedText` no lugar dos documentos/URLs. Não misture texto e PDF na mesma requisição. O servidor faz a separação novamente; falhas de formato retornam 422 e nenhum lote parcial é gravado. As questões ficam em `extracted_candidates` com `resolution`, `adoteNote`, `extractionMethod: "pasted-text"` e `answerStatus: "suggested"` ou `"missing"`.
 
 `PATCH /api/exam-imports/:id/candidates/:candidateId` aceita `resolution` (até 20 mil caracteres) e `adoteNote` (até 8 mil), além dos campos já existentes. O cadastro final continua usando `POST /api/questions` com `answerGuide`/`answerBlocks` para a resolução.
+
+No formato de questões Certo/Errado (`**1.**` no enunciado, gabarito em tabela e `## Comentários`), `NOTE E ADOTE:` também é aceito logo após o enunciado. O conteúdo vai para o campo de observação, não para o enunciado. Um exemplo completo, com 30 itens de química sobre balanceamento, massa molar e relação mol × mol, está em `samples/quimica-verdadeiro-falso-30.md`.

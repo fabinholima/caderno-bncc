@@ -1488,6 +1488,7 @@ export function ExamImportManager({
                   {`# Questões de certo ou errado
 ## Bloco 1: Tema das questões
 **1.** Afirmação a ser julgada como certa ou errada.
+NOTE E ADOTE: Dados úteis, como massas molares ou constantes (opcional).
 **2.** Outra afirmação para julgar.
 
 ## Gabarito
