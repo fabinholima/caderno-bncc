@@ -19,9 +19,21 @@ test('nome curto segue na mesma linha do Nº e da assinatura', async () => {
   const tex = await studentTex('Fabio de Souza');
   assert.match(
     tex,
-    /Aluno\(a\):\}\\hskip 1\.5mm\{\\switchtobodyfont\[9pt\]\\bold\{Fabio de Souza\}\}\\hskip 3mm Nº 12/,
+    /Aluno\(a\):\}\\hskip 1\.5mm\{\\switchtobodyfont\[9pt\]\\bold\{Fabio de Souza\}\}\\hskip 3mm\\relax Nº 12/,
   );
   assert.doesNotMatch(tex, /\\vbox\{\\hsize=/);
+});
+
+test('nenhum espaçamento é seguido de texto sem \\relax', async () => {
+  // O LuaMetaTeX procura palavras-chave depois de uma medida: "\hskip 3mm Nº"
+  // é lido como o começo de "nobreak" e o PDF do aluno falha.
+  for (const name of ['Fabio de Souza', 'Ana']) {
+    const tex = await studentTex(name);
+    assert.doesNotMatch(
+      tex,
+      /\\[hv]skip *[\d.]+ *(?:mm|pt|cm|em|ex) *[A-Za-zÀ-ÿº]/,
+    );
+  }
 });
 
 test('nome longo quebra em bloco próprio com Nº e assinatura na linha de baixo', async () => {

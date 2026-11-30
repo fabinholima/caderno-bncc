@@ -1078,7 +1078,7 @@ test('prova vinculada a um aluno imprime nome e número e deixa só a assinatura
     tex.indexOf('\\framed[width=\\textwidth,frame=on'),
     tex.indexOf('CARTÃO-RESPOSTA'),
   );
-  assert.match(header, /\\bold\{Ana Souza\}\}\\hskip 3mm Nº 12/);
+  assert.match(header, /\\bold\{Ana Souza\}\}\\hskip 3mm\\relax Nº 12/);
   assert.match(header, /\\bold\{Assinatura:\}/);
   assert.doesNotMatch(header, /\\bold\{Nº\}/);
   delete snapshot.candidate;

@@ -134,7 +134,7 @@ export function renderCompactExamHeader({
         ? `\\vbox{\\hsize=${contentWidth}\\relax\\noindent\\switchtobodyfont[8pt]\\bold{Aluno(a):}\\hskip 1.5mm{\\switchtobodyfont[9pt]\\bold{${candidateName}}}\\par}\\blank[1mm]
 \\hbox to ${contentWidth}{\\switchtobodyfont[8pt]${candidateNumber ? `\\bold{Nº} ${candidateNumber}` : ''}\\hfill\\hbox to 95mm{\\bold{Assinatura:}\\hskip 1.5mm\\leaders\\hrule height .4pt\\hfill}}`
         : candidateName
-          ? `\\hbox to ${contentWidth}{\\switchtobodyfont[8pt]\\bold{Aluno(a):}\\hskip 1.5mm{\\switchtobodyfont[9pt]\\bold{${candidateName}}}${candidateNumber ? `\\hskip 3mm Nº ${candidateNumber}` : ''}\\hskip 6mm\\bold{Assinatura:}\\hskip 1.5mm\\leaders\\hrule height .4pt\\hfill}`
+          ? `\\hbox to ${contentWidth}{\\switchtobodyfont[8pt]\\bold{Aluno(a):}\\hskip 1.5mm{\\switchtobodyfont[9pt]\\bold{${candidateName}}}${candidateNumber ? `\\hskip 3mm\\relax Nº ${candidateNumber}` : ''}\\hskip 6mm\\bold{Assinatura:}\\hskip 1.5mm\\leaders\\hrule height .4pt\\hfill}`
           : `\\hbox to ${contentWidth}{\\switchtobodyfont[8pt]\\bold{Aluno(a):}\\hskip 1.5mm\\leaders\\hrule height .4pt\\hfill\\hskip 4mm\\bold{Nº}\\hskip 1.5mm${line(candidateNumber, '16mm')}}`;
   const logoWidth = logo ? '25mm' : '0mm';
   const qrWidth = qr ? '18mm' : '0mm';
