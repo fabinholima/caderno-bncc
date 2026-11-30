@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { pool } from './db.mjs';
 import { readRenderArtifact } from './render-artifact-storage.mjs';
 import {
-  hasSeparateFinalAnswerCard,
+  answerCardPageNumber,
   parsePdfPageCount,
   selectFinalAnswerCardPage,
 } from './answer-card-batches.mjs';
@@ -181,16 +181,6 @@ export async function getApplicationBatchFile({
     };
   const state = applicationBatchState(jobs.rows);
   if (state.error) return state;
-  if (
-    kind === 'answer-card' &&
-    jobs.rows.some((job) => !hasSeparateFinalAnswerCard(job.template_version))
-  )
-    return {
-      status: 422,
-      error:
-        'O layout compacto mistura o cartão-resposta com a prova e não permite separá-los neste lote. Use um layout com folha de respostas separada.',
-    };
-
   const batchDirectory = await mkdtemp(path.join(tmpdir(), 'caderno-batch-'));
   try {
     const sources = [];
@@ -214,13 +204,18 @@ export async function getApplicationBatchFile({
       let sheetPages = pageCount;
       if (kind === 'answer-card') {
         const pagePrefix = `${index + 1}-page-`;
+        const cardPage = answerCardPageNumber(job.template_version, pageCount);
+        if (!cardPage)
+          throw new Error(
+            'Não foi possível localizar a página do cartão-resposta.',
+          );
         await execFileAsync(
           'pdfseparate',
           [
             '-f',
-            String(pageCount),
+            String(cardPage),
             '-l',
-            String(pageCount),
+            String(cardPage),
             source,
             path.join(batchDirectory, `${pagePrefix}%d.pdf`),
           ],

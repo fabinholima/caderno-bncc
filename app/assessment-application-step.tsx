@@ -2,7 +2,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { apiFetch } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
-import { isCompactTemplateId } from './academic/model';
 import { NativeSelect } from '@/components/ui/native-select';
 type Assignment = {
   id: string;
@@ -124,7 +123,7 @@ export function AssessmentApplicationStep({
       setBusy(false);
     }
   }
-  // Layout compacto: a prova completa vira um PDF único da turma.
+  // Provas completas ou só a página do cartão de cada aluno, num PDF da turma.
   async function download(kind: 'answer-cards' | 'exams' = 'answer-cards') {
     if (!application) return;
     setDownloading(true);
@@ -312,9 +311,6 @@ export function AssessmentApplicationStep({
             const ready = application.assignments.every(
               (a) => a.renderStatus === 'completed',
             );
-            const compact = isCompactTemplateId(
-              application.template ?? undefined,
-            );
             return (
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -324,17 +320,11 @@ export function AssessmentApplicationStep({
                   {downloading ? 'Preparando…' : 'Baixar provas em lote'}
                 </Button>
                 <Button
-                  disabled={downloading || !ready || compact}
+                  disabled={downloading || !ready}
                   onClick={() => void download('answer-cards')}
                 >
                   Baixar cartões-resposta em lote
                 </Button>
-                {compact && (
-                  <p className="w-full text-sm text-slate-500">
-                    No layout compacto o cartão fica na primeira página da
-                    prova, então o lote de provas já o inclui.
-                  </p>
-                )}
               </div>
             );
           })()}

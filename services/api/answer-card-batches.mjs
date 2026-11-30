@@ -11,6 +11,21 @@ export function hasSeparateFinalAnswerCard(templateVersion) {
   );
 }
 
+// Layouts compactos (A–E e C/E): o cartão fica no topo da primeira página.
+const templatesWithAnswerCardOnFirstPage = new Set([
+  'compacto-10-v1',
+  'certo-errado-10-v1',
+]);
+
+/** Página (1..pageCount) que contém o cartão-resposta, ou null se o layout não
+ * tiver cartão identificável. */
+export function answerCardPageNumber(templateVersion, pageCount) {
+  if (!Number.isSafeInteger(pageCount) || pageCount < 1) return null;
+  if (templatesWithAnswerCardOnFirstPage.has(templateVersion)) return 1;
+  if (hasSeparateFinalAnswerCard(templateVersion)) return pageCount;
+  return null;
+}
+
 export function selectFinalAnswerCardPage(fileNames, prefix) {
   const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const pagePattern = new RegExp(`^${escapedPrefix}(\\d+)\\.pdf$`);

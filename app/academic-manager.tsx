@@ -53,7 +53,6 @@ import {
   type Student,
   type Assessment,
   type Application,
-  isCompactTemplateId,
   type Assignment,
   type ApplicationDetail,
   type CardScan,
@@ -282,8 +281,8 @@ export function AcademicManager({
     },
     [apiUrl],
   );
-  // 'exams': provas completas em um PDF só (layout compacto, com o cartão na
-  // primeira página). 'answer-cards': cartão-resposta separado.
+  // 'exams': provas completas em um PDF só. 'answer-cards': só a página do
+  // cartão de cada aluno (a última, ou a primeira nos layouts compactos).
   const downloadApplicationBatch = async (
     application: Application,
     kind: 'answer-cards' | 'exams' = 'answer-cards',
@@ -1257,15 +1256,7 @@ export function AcademicManager({
                         type="button"
                         size="sm"
                         variant="outline"
-                        disabled={
-                          batchDownloadingId === x.id ||
-                          isCompactTemplateId(x.template)
-                        }
-                        title={
-                          isCompactTemplateId(x.template)
-                            ? 'No layout compacto o cartão fica na primeira página da prova.'
-                            : undefined
-                        }
+                        disabled={batchDownloadingId === x.id}
                         onClick={() => void downloadApplicationBatch(x)}
                       >
                         <Download />
