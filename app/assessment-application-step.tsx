@@ -9,6 +9,7 @@ type Assignment = {
   versionCode: string;
   renderStatus?: string;
   status?: string;
+  error?: string | null;
 };
 export function AssessmentApplicationStep({
   apiUrl,
@@ -305,6 +306,11 @@ export function AssessmentApplicationStep({
             <p key={a.id}>
               {a.studentName} · Versão {a.versionCode} ·{' '}
               {a.renderStatus || a.status}
+              {a.error && (
+                <span className="mt-1 block text-xs break-words whitespace-pre-wrap text-rose-700">
+                  {a.error.slice(-600)}
+                </span>
+              )}
             </p>
           ))}
           {(() => {
