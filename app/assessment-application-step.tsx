@@ -11,6 +11,11 @@ type Assignment = {
   status?: string;
   error?: string | null;
 };
+type BatchKind = 'answer-cards' | 'exams';
+const batchFileNames: Record<BatchKind, string> = {
+  exams: 'provas-da-turma.pdf',
+  'answer-cards': 'cartoes-resposta-da-turma.pdf',
+};
 export function AssessmentApplicationStep({
   apiUrl,
   assessmentId,
@@ -35,6 +40,17 @@ export function AssessmentApplicationStep({
     [selected, setSelected] = useState<string[]>([]);
   const [downloading, setDownloading] = useState(false);
   const [notice, setNotice] = useState('');
+  // Prévia do lote: o mesmo PDF que seria baixado, aberto na própria tela.
+  const [preview, setPreview] = useState<{
+    kind: BatchKind;
+    url: string;
+  } | null>(null);
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview.url);
+    },
+    [preview],
+  );
   const [application, setApplication] = useState<{
       id: string;
       reused?: boolean;
@@ -125,35 +141,53 @@ export function AssessmentApplicationStep({
     }
   }
   // Provas completas ou só a página do cartão de cada aluno, num PDF da turma.
-  async function download(kind: 'answer-cards' | 'exams' = 'answer-cards') {
-    if (!application) return;
+  async function fetchBatch(kind: BatchKind) {
+    if (!application) return null;
+    const r = await apiFetch(
+      `${apiUrl}/api/assessment-applications/${application.id}/${kind === 'exams' ? 'pdf' : 'answer-cards.pdf'}`,
+    );
+    if (!r.ok) {
+      const body = (await r.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      throw new Error(body?.error || 'Não foi possível baixar o lote.');
+    }
+    const file = await r.blob();
+    if (!file.size)
+      throw new Error('O arquivo do lote veio vazio. Tente novamente.');
+    const warning = r.headers.get('x-batch-warning');
+    if (warning) setNotice(decodeURIComponent(warning));
+    return URL.createObjectURL(file);
+  }
+  function saveBatch(kind: BatchKind, url: string) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = batchFileNames[kind];
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  async function download(kind: BatchKind = 'answer-cards') {
+    if (preview?.kind === kind) return saveBatch(kind, preview.url);
     setDownloading(true);
+    setError('');
     try {
-      const r = await apiFetch(
-        `${apiUrl}/api/assessment-applications/${application.id}/${kind === 'exams' ? 'pdf' : 'answer-cards.pdf'}`,
-      );
-      if (!r.ok) {
-        const body = (await r.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        throw new Error(body?.error || 'Não foi possível baixar o lote.');
-      }
-      const file = await r.blob();
-      if (!file.size)
-        throw new Error('O arquivo do lote veio vazio. Tente novamente.');
-      const warning = r.headers.get('x-batch-warning');
-      if (warning) setNotice(decodeURIComponent(warning));
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download =
-        kind === 'exams'
-          ? 'provas-da-turma.pdf'
-          : 'cartoes-resposta-da-turma.pdf';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      const url = await fetchBatch(kind);
+      if (!url) return;
+      saveBatch(kind, url);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setDownloading(false);
+    }
+  }
+  async function openPreview(kind: BatchKind) {
+    setDownloading(true);
+    setError('');
+    try {
+      const url = await fetchBatch(kind);
+      if (url) setPreview({ kind, url });
     } catch (e) {
       setError(String(e));
     } finally {
@@ -318,19 +352,71 @@ export function AssessmentApplicationStep({
               (a) => a.renderStatus === 'completed',
             );
             return (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  disabled={downloading || !ready}
-                  onClick={() => void download('exams')}
-                >
-                  {downloading ? 'Preparando…' : 'Baixar provas em lote'}
-                </Button>
-                <Button
-                  disabled={downloading || !ready}
-                  onClick={() => void download('answer-cards')}
-                >
-                  Baixar cartões-resposta em lote
-                </Button>
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    disabled={downloading || !ready}
+                    onClick={() => void openPreview('exams')}
+                  >
+                    Pré-visualizar provas
+                  </Button>
+                  <Button
+                    disabled={downloading || !ready}
+                    onClick={() => void download('exams')}
+                  >
+                    {downloading ? 'Preparando…' : 'Baixar provas em lote'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={downloading || !ready}
+                    onClick={() => void openPreview('answer-cards')}
+                  >
+                    Pré-visualizar cartões
+                  </Button>
+                  <Button
+                    disabled={downloading || !ready}
+                    onClick={() => void download('answer-cards')}
+                  >
+                    Baixar cartões-resposta em lote
+                  </Button>
+                </div>
+                {preview && (
+                  <div className="space-y-2 rounded-lg border p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold">
+                        Prévia:{' '}
+                        {preview.kind === 'exams'
+                          ? 'provas da turma'
+                          : 'cartões-resposta da turma'}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() => saveBatch(preview.kind, preview.url)}
+                        >
+                          Baixar este PDF
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setPreview(null)}
+                        >
+                          Fechar prévia
+                        </Button>
+                      </div>
+                    </div>
+                    <iframe
+                      title={
+                        preview.kind === 'exams'
+                          ? 'Prévia das provas da turma'
+                          : 'Prévia dos cartões-resposta da turma'
+                      }
+                      src={preview.url}
+                      className="h-[70vh] min-h-[420px] w-full rounded border"
+                    />
+                  </div>
+                )}
               </div>
             );
           })()}
