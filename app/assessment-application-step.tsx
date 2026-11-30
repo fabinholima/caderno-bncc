@@ -307,8 +307,8 @@ export function AssessmentApplicationStep({
               {a.studentName} · Versão {a.versionCode} ·{' '}
               {a.renderStatus || a.status}
               {a.error && (
-                <span className="mt-1 block text-xs break-words whitespace-pre-wrap text-rose-700">
-                  {a.error.slice(-600)}
+                <span className="mt-1 block max-h-48 overflow-auto text-xs break-words whitespace-pre-wrap text-rose-700">
+                  {a.error}
                 </span>
               )}
             </p>
