@@ -19,6 +19,7 @@ import { pool } from './db.mjs';
 import { readRenderArtifact } from './render-artifact-storage.mjs';
 import {
   answerCardPageNumber,
+  examPagesWithoutAnswerCard,
   parsePdfPageCount,
   selectFinalAnswerCardPage,
 } from './answer-card-batches.mjs';
@@ -232,7 +233,30 @@ export async function getApplicationBatchFile({
         sources.push(path.join(batchDirectory, pageFile));
         sheetPages = 1;
       } else {
-        sources.push(source);
+        const lastExamPage = examPagesWithoutAnswerCard(
+          job.template_version,
+          pageCount,
+        );
+        if (lastExamPage && lastExamPage < pageCount) {
+          const pagePrefix = `${index + 1}-exam-`;
+          await execFileAsync(
+            'pdfseparate',
+            [
+              '-f',
+              '1',
+              '-l',
+              String(lastExamPage),
+              source,
+              path.join(batchDirectory, `${pagePrefix}%d.pdf`),
+            ],
+            { timeout: 60_000, maxBuffer: 1_000_000 },
+          );
+          for (let page = 1; page <= lastExamPage; page++)
+            sources.push(path.join(batchDirectory, `${pagePrefix}${page}.pdf`));
+          sheetPages = lastExamPage;
+        } else {
+          sources.push(source);
+        }
       }
       if (blankPagesToEvenCount(sheetPages)) sources.push(blankPath);
     }

@@ -26,6 +26,20 @@ export function answerCardPageNumber(templateVersion, pageCount) {
   return null;
 }
 
+/** Últimas páginas da prova sem o cartão-resposta. Nos layouts com cartão
+ * na última página, o lote de provas para antes dele (os cartões têm lote
+ * próprio). Nos compactos, o cartão divide a primeira página e fica. */
+export function examPagesWithoutAnswerCard(templateVersion, pageCount) {
+  if (!Number.isSafeInteger(pageCount) || pageCount < 1) return null;
+  if (
+    !templatesWithAnswerCardOnFirstPage.has(templateVersion) &&
+    hasSeparateFinalAnswerCard(templateVersion) &&
+    pageCount > 1
+  )
+    return pageCount - 1;
+  return pageCount;
+}
+
 export function selectFinalAnswerCardPage(fileNames, prefix) {
   const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const pagePattern = new RegExp(`^${escapedPrefix}(\\d+)\\.pdf$`);
