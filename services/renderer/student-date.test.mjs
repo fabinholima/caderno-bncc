@@ -27,7 +27,7 @@ test('prova do aluno sem data no cabeçalho recebe a data de hoje em todos os la
     snapshot.render.mode = 'student';
     snapshot.assessment = {
       ...snapshot.assessment,
-      header: { ...(snapshot.assessment?.header ?? {}), date: '' },
+      header: { ...snapshot.assessment?.header, date: '' },
     };
     snapshot.questions = snapshot.questions.slice(0, 1);
     if (template.startsWith('compacto'))
