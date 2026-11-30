@@ -5,7 +5,9 @@ async function openSection(page: Page, name: string) {
   const sidebar = page.locator('aside');
   const target = sidebar.getByRole('button', { name: new RegExp(`^${name}`) });
   if (!(await target.isVisible())) {
-    await sidebar.getByRole('button', { name: 'Expandir ferramentas de preparação' }).click();
+    await sidebar
+      .getByRole('button', { name: 'Expandir ferramentas de preparação' })
+      .click();
   }
   await target.click();
 }
@@ -36,7 +38,11 @@ test.describe('portal', () => {
 
   test('modo escuro e tamanho da fonte ficam salvos', async ({ page }) => {
     const html = page.locator('html');
-    await page.getByRole('button', { name: 'Aumentar o tamanho da fonte' }).click();
+    // No cabeçalho, fonte e tema ficam no menu "Preferências de leitura".
+    await page.getByRole('button', { name: 'Preferências de leitura' }).click();
+    await page
+      .getByRole('button', { name: 'Aumentar o tamanho da fonte' })
+      .click();
     await expect(html).toHaveAttribute('data-font-scale', '1');
     const darkMode = page.getByRole('button', { name: 'Modo escuro' });
     await darkMode.click();
@@ -51,12 +57,16 @@ test.describe('portal', () => {
 
   test('banco de questões abre pelo menu', async ({ page }) => {
     await openSection(page, 'Questões');
-    await expect(page.getByRole('heading', { name: 'Banco de questões' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Banco de questões' }),
+    ).toBeVisible();
   });
 
   test('planejamento começa com as seções recolhidas', async ({ page }) => {
     await openSection(page, 'Planejamento');
-    await expect(page.getByRole('heading', { name: 'Estrutura BNCC' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Estrutura BNCC' }),
+    ).toBeVisible();
     const toggle = page.getByRole('button', { name: /Conteúdo curricular/ });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('#planejamento-content')).toBeHidden();
@@ -77,28 +87,43 @@ test.describe('portal', () => {
     await dialog.getByLabel('Etapa de ensino').fill('9º ano');
     await dialog.getByRole('button', { name: 'Criar turma' }).click();
     await expect(dialog).toBeHidden();
-    const card = page.locator('article', { has: page.getByRole('heading', { name: className }) });
+    const card = page.locator('article', {
+      has: page.getByRole('heading', { name: className }),
+    });
     await expect(card).toBeVisible();
     await expect(card.getByText('Escola Estadual dos Testes')).toBeVisible();
   });
 
   test('alunos organizados por escola e turma', async ({ page }) => {
     await openSection(page, 'Turmas e alunos');
-    await page.getByRole('tab', { name: /Alunos/ }).first().click();
+    await page
+      .getByRole('tab', { name: /Alunos/ })
+      .first()
+      .click();
     const tree = page.getByRole('navigation', { name: 'Escolas e turmas' });
-    await expect(tree.getByRole('button', { name: /Escola Estadual dos Testes/ })).toBeVisible();
+    await expect(
+      tree.getByRole('button', { name: /Escola Estadual dos Testes/ }),
+    ).toBeVisible();
     await expect(page.locator('#students-class-title')).toBeVisible();
     await page.getByRole('button', { name: 'Adicionar alunos' }).click();
     const dialog = page.getByRole('dialog', { name: 'Adicionar alunos' });
-    await expect(dialog.getByRole('tab', { name: 'Importar planilha' })).toBeVisible();
+    await expect(
+      dialog.getByRole('tab', { name: 'Importar planilha' }),
+    ).toBeVisible();
     await dialog.getByRole('tab', { name: 'Importar planilha' }).click();
-    await expect(dialog.getByText(/Código\/Matrícula → Nº da chamada → Nome do aluno/)).toBeVisible();
+    await expect(
+      dialog.getByText(/Código\/Matrícula → Nº da chamada → Nome do aluno/),
+    ).toBeVisible();
   });
 
   test('administração mostra assinantes e receitas', async ({ page }) => {
     await openSection(page, 'Assinantes');
-    await expect(page.getByRole('heading', { name: 'Assinantes', level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Assinantes', level: 1 }),
+    ).toBeVisible();
     await openSection(page, 'Receitas');
-    await expect(page.getByRole('heading', { name: 'Receitas', level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Receitas', level: 1 }),
+    ).toBeVisible();
   });
 });

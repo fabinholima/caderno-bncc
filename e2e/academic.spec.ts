@@ -6,25 +6,44 @@ test.describe('gestão acadêmica', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/portal');
     await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
-    await page.locator('aside').getByRole('button', { name: /^Turmas e alunos/ }).click();
+    await page
+      .locator('aside')
+      .getByRole('button', { name: /^Turmas e alunos/ })
+      .click();
   });
 
   test('painel mostra indicadores reais e as pendências', async ({ page }) => {
     await page.getByRole('tab', { name: 'Painel' }).click();
-    await expect(page.getByRole('heading', { name: 'Painel', level: 1 })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Painel' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(
+      page.getByRole('heading', { name: 'Turmas e alunos', level: 1 }),
+    ).toBeVisible();
     await expect(page.getByText('Matrículas ativas')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Pendências acadêmicas' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Matrículas por ano letivo' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Pendências acadêmicas' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Matrículas por ano letivo' }),
+    ).toBeVisible();
   });
 
-  test('cadastra, ativa, arquiva, reabre e exclui um ano letivo', async ({ page }) => {
+  test('cadastra, ativa, arquiva, reabre e exclui um ano letivo', async ({
+    page,
+  }) => {
     await page.getByRole('tab', { name: 'Anos letivos' }).click();
     const year = String(2090 + Math.floor(Math.random() * 9));
     await page.getByLabel('Ano', { exact: true }).first().fill(year);
     await page.getByRole('button', { name: 'Cadastrar', exact: true }).click();
-    await expect(page.getByText(`Ano letivo ${year} cadastrado em planejamento.`)).toBeVisible();
+    await expect(
+      page.getByText(`Ano letivo ${year} cadastrado em planejamento.`),
+    ).toBeVisible();
 
-    const card = page.locator('article').filter({ has: page.getByRole('heading', { name: year }) });
+    const card = page
+      .locator('article')
+      .filter({ has: page.getByRole('heading', { name: year }) });
     await expect(card.getByText('Planejamento')).toBeVisible();
     await card.getByRole('button', { name: 'Ativar' }).click();
     await expect(card.getByText('Ativo', { exact: true })).toBeVisible();
@@ -42,8 +61,12 @@ test.describe('gestão acadêmica', () => {
     await card.getByRole('button', { name: 'Reabrir' }).click();
     await expect(card.getByText('Ativo', { exact: true })).toBeVisible();
 
-    page.once('dialog', (dialog) => dialog.accept());
+    // A exclusão pede confirmação na janela do próprio app.
     await card.getByRole('button', { name: 'Excluir' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Excluir' })
+      .click();
     await expect(page.getByText(`Ano letivo ${year} excluído.`)).toBeVisible();
     await expect(card).toHaveCount(0);
   });

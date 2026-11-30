@@ -109,15 +109,13 @@ test('Fechar com falha no rascunho pergunta e fecha', async ({ page }) => {
   await expect(dialog.getByText('Limite de 50 rascunhos')).toBeVisible({
     timeout: 10_000,
   });
-  let message = '';
-  page.once('dialog', (confirm) => {
-    message = confirm.message();
-    void confirm.accept();
-  });
   await dialog
     .getByRole('button', { name: 'Cancelar', exact: true })
     .last()
     .click();
+  // A pergunta aparece na janela de confirmação do próprio app.
+  const confirm = page.getByRole('alertdialog');
+  await expect(confirm).toContainText('Limite de 50 rascunhos');
+  await confirm.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  expect(message).toMatch(/Limite de 50 rascunhos/);
 });
