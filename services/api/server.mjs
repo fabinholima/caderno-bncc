@@ -192,6 +192,7 @@ import {
   deleteClass,
   createStudent,
   enrollStudent,
+  removeStudentFromClass,
   getApplication,
   listApplications,
   listClasses,
@@ -1877,6 +1878,21 @@ const server = createServer(async (request, response) => {
           input: await ownedInput(await readJson(request), {
             studentId: 'student',
           }),
+        }),
+      });
+    // Remover o aluno da turma (o cadastro e o histórico continuam).
+    const enrollmentDeleteMatch =
+      request.method === 'DELETE' &&
+      url.pathname.match(
+        /^\/api\/classes\/([0-9a-f-]{36})\/enrollments\/([0-9a-f-]{36})$/i,
+      );
+    if (enrollmentDeleteMatch)
+      return json(response, 200, {
+        data: await removeStudentFromClass({
+          institutionId,
+          userId,
+          classId: enrollmentDeleteMatch[1],
+          studentId: enrollmentDeleteMatch[2],
         }),
       });
     if (

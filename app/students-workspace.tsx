@@ -227,6 +227,44 @@ export function StudentsWorkspace({
     }
   };
 
+  const [removing, setRemoving] = useState<string | null>(null);
+
+  // Tira o aluno só desta turma. Cadastro, notas, cartões e provas aplicadas
+  // continuam, e a matrícula fica encerrada no histórico acadêmico.
+  const removeFromClass = async (
+    student: WorkspaceStudent,
+    schoolClass: WorkspaceClass,
+  ) => {
+    if (
+      !(await confirmAction(
+        `Remover ${student.name} da turma ${schoolClass.name}? O aluno sai da lista da turma e das próximas aplicações. Notas, cartões e provas já aplicadas continuam guardados, e a matrícula fica encerrada no histórico acadêmico. Você pode incluí-lo de novo em "Adicionar alunos".`,
+      ))
+    )
+      return;
+    setRemoving(student.id);
+    try {
+      const response = await apiFetch(
+        `${apiUrl}/api/classes/${schoolClass.id}/enrollments/${student.id}`,
+        { method: 'DELETE' },
+      );
+      const body = (await response.json()) as ApiBody<{ removed: boolean }>;
+      if (!response.ok || !body.data)
+        throw new Error(
+          body.error || 'Não foi possível remover o aluno da turma.',
+        );
+      setMessage(`${student.name} foi removido da turma ${schoolClass.name}.`);
+      await refresh();
+    } catch (failure) {
+      setMessage(
+        failure instanceof Error
+          ? failure.message
+          : 'Não foi possível remover o aluno da turma.',
+      );
+    } finally {
+      setRemoving(null);
+    }
+  };
+
   const choose = (id: string) => {
     setSelectedId(id);
     saveLastClass(id);
@@ -753,6 +791,19 @@ export function StudentsWorkspace({
                             ) : (
                               <DropdownMenuItem disabled>
                                 Sem conta vinculada
+                              </DropdownMenuItem>
+                            )}
+                            {selected && (
+                              <DropdownMenuItem
+                                variant="destructive"
+                                disabled={removing !== null}
+                                onClick={() =>
+                                  void removeFromClass(student, selected)
+                                }
+                              >
+                                {removing === student.id
+                                  ? 'Removendo…'
+                                  : 'Remover da turma'}
                               </DropdownMenuItem>
                             )}
                           </DropdownMenuContent>

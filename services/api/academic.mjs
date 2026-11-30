@@ -208,10 +208,9 @@ export async function enrollStudent({
   try {
     return await transaction(async (client) => {
       // O trigger de histórico (migração 111) registra quem matriculou.
-      await client.query(
-        "SELECT set_config('ufaprova.actor_id',$1,true)",
-        [userId ?? ''],
-      );
+      await client.query("SELECT set_config('ufaprova.actor_id',$1,true)", [
+        userId ?? '',
+      ]);
       const r = await client.query({
         text: `INSERT INTO class_enrollments(class_id,student_id,number) SELECT c.id,s.id,$4 FROM classes c JOIN students s ON s.id=$3 AND s.institution_id=$1 WHERE c.id=$2 AND c.institution_id=$1 RETURNING class_id,student_id,number`,
         values: [institutionId, classId, v.studentId, v.number || null],
@@ -228,6 +227,51 @@ export async function enrollStudent({
       throw Object.assign(new Error(error.message), { statusCode: 409 });
     throw error;
   }
+}
+// Tira o aluno da lista da turma. O cadastro do aluno, as notas, os cartões e
+// as provas já aplicadas continuam; o trigger da migração 111 encerra a
+// matrícula histórica (não apaga) e registra quem removeu. Por isso a remoção
+// vale mesmo para turmas com provas aplicadas.
+export async function removeStudentFromClass({
+  institutionId,
+  userId = null,
+  classId,
+  studentId,
+}) {
+  return transaction(async (client) => {
+    const schoolClass = await client.query(
+      `SELECT c.id,ay.status AS year_status
+       FROM classes c LEFT JOIN academic_years ay ON ay.id=c.academic_year_id
+       WHERE c.id=$1 AND c.institution_id=$2`,
+      [classId, institutionId],
+    );
+    if (!schoolClass.rowCount)
+      throw Object.assign(new Error('Turma não encontrada.'), {
+        statusCode: 404,
+      });
+    if (['closed', 'archived'].includes(schoolClass.rows[0].year_status))
+      throw Object.assign(
+        new Error(
+          'O ano letivo desta turma está encerrado; a lista de alunos não pode ser alterada.',
+        ),
+        { statusCode: 409 },
+      );
+    await client.query("SELECT set_config('ufaprova.actor_id',$1,true)", [
+      userId ?? '',
+    ]);
+    const removed = await client.query(
+      `DELETE FROM class_enrollments ce USING students s
+       WHERE ce.class_id=$1 AND ce.student_id=$2
+         AND s.id=ce.student_id AND s.institution_id=$3
+       RETURNING ce.student_id`,
+      [classId, studentId, institutionId],
+    );
+    if (!removed.rowCount)
+      throw Object.assign(new Error('Aluno não encontrado nesta turma.'), {
+        statusCode: 404,
+      });
+    return { classId, studentId, removed: true };
+  });
 }
 export async function createApplication({ institutionId, userId, input }) {
   const v = applicationSchema.parse(input);

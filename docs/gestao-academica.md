@@ -75,6 +75,12 @@ responde 404.
 `POST /api/classes/:id/enrollments` agora registra o responsável pela
 matrícula e responde 409 quando o ano letivo está encerrado.
 
+`DELETE /api/classes/:id/enrollments/:studentId` tira o aluno da turma (menu
+"Remover da turma" na página Alunos). Vale também para turmas com provas
+aplicadas: o cadastro do aluno, notas, cartões e aplicações continuam, e o
+trigger encerra a matrícula histórica com o responsável. Responde 404 se o
+aluno não está na turma e 409 quando o ano letivo está encerrado.
+
 ## Implantação
 
 1. Backup antes da migração (ver `docs/backup-producao.md`).
