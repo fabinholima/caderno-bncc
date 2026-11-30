@@ -116,6 +116,21 @@ export function contextEnvironment(environment = process.env) {
   };
 }
 
+// A saída do ConTeXt é longa e o erro aparece no fim ou em linhas "error":
+// guarde essas linhas e o final da saída, não o começo (só carregamento).
+export function renderErrorMessage(message, limit = 4000) {
+  const text = String(message ?? '');
+  if (text.length <= limit) return text;
+  const errorLines = text
+    .split('\n')
+    .filter((line) => /error|fatal|^!/i.test(line))
+    .slice(0, 10)
+    .join('\n')
+    .slice(0, Math.floor(limit / 2));
+  const tail = text.slice(-(limit - errorLines.length - 5));
+  return errorLines ? `${errorLines}\n…\n${tail}` : tail;
+}
+
 export function compile(source, cwd, resultName) {
   return new Promise((resolve, reject) => {
     const contextArgs = [
@@ -597,7 +612,7 @@ export async function tick() {
     } catch (error) {
       await pool.query(
         "UPDATE application_report_render_jobs SET status = 'failed', completed_at = now(), error_message = $2 WHERE id = $1",
-        [reportJob.id, String(error.message).slice(0, 4000)],
+        [reportJob.id, renderErrorMessage(error.message)],
       );
     }
     return;
@@ -607,7 +622,7 @@ export async function tick() {
   } catch (error) {
     await pool.query(
       "UPDATE render_jobs SET status = 'failed', completed_at = now(), error_message = $2 WHERE id = $1",
-      [job.id, String(error.message).slice(0, 4000)],
+      [job.id, renderErrorMessage(error.message)],
     );
   }
 }
