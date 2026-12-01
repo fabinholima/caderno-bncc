@@ -2007,6 +2007,7 @@ function ApplicationHistory({
   const [scanId, setScanId] = useState('');
   const [showCancelled, setShowCancelled] = useState(false);
   const [deleteId, setDeleteId] = useState('');
+  const [preview, setPreview] = useState<Blob | null>(null);
   const load = useCallback(async () => {
     try {
       setItems(
@@ -2140,6 +2141,21 @@ function ApplicationHistory({
       setBusy('');
     }
   }
+  async function previewSheets(item: EssayApplication, studentId?: string) {
+    setBusy(`preview-${studentId || item.id}`);
+    setError('');
+    try {
+      setPreview(
+        await pdf(
+          `essay-applications/${item.id}/sheets.pdf${studentId ? `?studentId=${studentId}` : ''}`,
+        ),
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy('');
+    }
+  }
   if (scanId)
     return (
       <EssayScanUpload
@@ -2193,6 +2209,7 @@ function ApplicationHistory({
         )}
       </div>
       <Alert message={error} />
+      <PreviewDialog blob={preview} onClose={() => setPreview(null)} />
       {loading ? (
         <p className="text-sm text-slate-500">Carregando…</p>
       ) : !visible.length ? (
@@ -2258,6 +2275,16 @@ function ApplicationHistory({
                         onClick={() => download(item)}
                       >
                         <Download /> Folhas da turma
+                      </Button>
+                    )}
+                    {item.status !== 'cancelled' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy === `preview-${item.id}`}
+                        onClick={() => previewSheets(item)}
+                      >
+                        <Eye /> Pré-visualizar
                       </Button>
                     )}
                     {item.status !== 'cancelled' && (
@@ -2419,6 +2446,19 @@ function ApplicationHistory({
                             {essayStatusLabels[student.status] ||
                               student.status}
                           </span>
+                          {item.status !== 'cancelled' && (
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              aria-label={`Pré-visualizar folha de ${student.name}`}
+                              disabled={busy === `preview-${student.studentId}`}
+                              onClick={() =>
+                                previewSheets(item, student.studentId)
+                              }
+                            >
+                              <Eye /> Ver
+                            </Button>
+                          )}
                           {item.status !== 'cancelled' && (
                             <Button
                               size="xs"
