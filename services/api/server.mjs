@@ -190,6 +190,7 @@ import {
   createApplication,
   createClass,
   deleteClass,
+  updateClass,
   createStudent,
   enrollStudent,
   removeStudentFromClass,
@@ -1699,6 +1700,15 @@ const server = createServer(async (request, response) => {
         data: await deleteClass({
           institutionId,
           classId: classMatch[1],
+        }),
+      });
+    if (classMatch && request.method === 'PATCH')
+      return json(response, 200, {
+        data: await updateClass({
+          institutionId,
+          userId,
+          classId: classMatch[1],
+          input: await readJson(request),
         }),
       });
     if (request.method === 'GET' && url.pathname === '/api/academic-years')

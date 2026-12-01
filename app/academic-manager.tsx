@@ -11,6 +11,7 @@ import {
   Eye,
   GraduationCap,
   Loader2,
+  Pencil,
   Plus,
   Printer,
   RefreshCw,
@@ -235,7 +236,10 @@ export function AcademicManager({
   const [teacherSchools, setTeacherSchools] = useState<
     { id: string; name: string }[] | null
   >(null);
+  // Turma em edição; null = criando uma nova.
+  const [editingClass, setEditingClass] = useState<SchoolClass | null>(null);
   const openClassDialog = () => {
+    setEditingClass(null);
     setClassDialogOpen(true);
     setClassFormError('');
     apiFetch(`${apiUrl}/api/educator-profile`)
@@ -247,6 +251,32 @@ export function AcademicManager({
       )
       .then((body) => setTeacherSchools(body.data?.schools ?? []))
       .catch(() => setTeacherSchools([]));
+  };
+  const openEditClassDialog = (schoolClass: SchoolClass) => {
+    openClassDialog();
+    setEditingClass(schoolClass);
+  };
+  const saveClassEdit = async (
+    schoolClass: SchoolClass,
+    form: HTMLFormElement,
+  ) => {
+    const data = new FormData(form);
+    const response = await apiFetch(`${apiUrl}/api/classes/${schoolClass.id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        schoolId: data.get('schoolId'),
+        name: data.get('name'),
+        grade: data.get('grade'),
+        schoolYear: Number(data.get('schoolYear')),
+      }),
+    });
+    const body = (await response.json()) as ApiBody<unknown>;
+    if (!response.ok)
+      throw new Error(body.error || 'Não foi possível salvar a turma.');
+    setMessage('Turma atualizada com sucesso.');
+    await refresh();
+    return body.data;
   };
   const post = async (
     path: string,
@@ -2829,23 +2859,30 @@ export function AcademicManager({
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Nova turma</DialogTitle>
+            <DialogTitle>
+              {editingClass ? 'Editar turma' : 'Nova turma'}
+            </DialogTitle>
             <DialogDescription>
-              Informe a escola, o nome, a etapa e o ano letivo. Os alunos são
-              cadastrados depois.
+              {editingClass
+                ? 'Altere a escola, o nome, a etapa ou o ano letivo. As matrículas e os alunos são mantidos.'
+                : 'Informe a escola, o nome, a etapa e o ano letivo. Os alunos são cadastrados depois.'}
             </DialogDescription>
           </DialogHeader>
           <form
+            key={editingClass?.id ?? 'nova-turma'}
             className="space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
               setClassFormError('');
-              post('/api/classes', e.currentTarget, (d) => ({
-                schoolId: d.get('schoolId'),
-                name: d.get('name'),
-                grade: d.get('grade'),
-                schoolYear: Number(d.get('schoolYear')),
-              }))
+              const save = editingClass
+                ? saveClassEdit(editingClass, e.currentTarget)
+                : post('/api/classes', e.currentTarget, (d) => ({
+                    schoolId: d.get('schoolId'),
+                    name: d.get('name'),
+                    grade: d.get('grade'),
+                    schoolYear: Number(d.get('schoolYear')),
+                  }));
+              save
                 .then(() => setClassDialogOpen(false))
                 .catch((x) => setClassFormError(x.message));
             }}
@@ -2861,7 +2898,8 @@ export function AcademicManager({
                 required
                 disabled={!teacherSchools?.length}
                 defaultValue={
-                  teacherSchools?.length === 1 ? teacherSchools[0].id : ''
+                  editingClass?.schoolId ??
+                  (teacherSchools?.length === 1 ? teacherSchools[0].id : '')
                 }
                 key={
                   teacherSchools?.map((school) => school.id).join() ??
@@ -2909,6 +2947,7 @@ export function AcademicManager({
                 id="new-class-name"
                 name="name"
                 required
+                defaultValue={editingClass?.name ?? ''}
                 placeholder="Ex.: 3º A"
                 className="mt-1"
               />
@@ -2922,6 +2961,7 @@ export function AcademicManager({
                 id="new-class-grade"
                 name="grade"
                 required
+                defaultValue={editingClass?.grade ?? ''}
                 placeholder="Ex.: 3ª série do Ensino Médio"
                 className="mt-1"
               />
@@ -2937,7 +2977,7 @@ export function AcademicManager({
                 type="number"
                 min="2000"
                 max="2100"
-                defaultValue="2026"
+                defaultValue={editingClass?.schoolYear ?? 2026}
                 required
                 className="mt-1"
               />
@@ -2955,7 +2995,8 @@ export function AcademicManager({
                 Cancelar
               </DialogClose>
               <Button type="submit" disabled={!teacherSchools?.length}>
-                <GraduationCap /> Criar turma
+                <GraduationCap />{' '}
+                {editingClass ? 'Salvar alterações' : 'Criar turma'}
               </Button>
             </DialogFooter>
           </form>
@@ -3058,6 +3099,14 @@ export function AcademicManager({
                         onClick={() => setRosterClassId(x.id)}
                       >
                         <Printer /> Imprimir lista com fotos
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-9"
+                        onClick={() => openEditClassDialog(x)}
+                      >
+                        <Pencil /> Editar turma
                       </Button>
                       <Button
                         type="button"

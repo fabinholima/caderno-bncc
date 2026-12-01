@@ -110,6 +110,57 @@ export async function createClass({ institutionId, userId, input }) {
     schoolName: school.rows[0].name,
   };
 }
+const classUpdateSchema = classSchema
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Informe ao menos um campo.');
+export async function updateClass({ institutionId, userId, classId, input }) {
+  const v = classUpdateSchema.parse(input);
+  // Trocar de escola exige uma escola de "Minhas escolas" do próprio professor.
+  if (v.schoolId) {
+    const school = await pool.query(
+      'SELECT id FROM educator_schools WHERE id=$1 AND user_id=$2',
+      [v.schoolId, userId],
+    );
+    if (!school.rowCount)
+      throw Object.assign(
+        new Error('Escola não encontrada em Minhas escolas.'),
+        {
+          statusCode: 422,
+        },
+      );
+  }
+  const r = await pool.query({
+    text: `UPDATE classes
+           SET name=coalesce($3,name), grade=coalesce($4,grade),
+               school_year=coalesce($5,school_year), school_id=coalesce($6,school_id)
+           WHERE id=$1 AND institution_id=$2
+           RETURNING id,name,grade,school_year,school_id`,
+    values: [
+      classId,
+      institutionId,
+      v.name ?? null,
+      v.grade ?? null,
+      v.schoolYear ?? null,
+      v.schoolId ?? null,
+    ],
+  });
+  if (!r.rowCount)
+    throw Object.assign(new Error('Turma não encontrada.'), {
+      statusCode: 404,
+    });
+  const school = await pool.query(
+    'SELECT name FROM educator_schools WHERE id=$1',
+    [r.rows[0].school_id],
+  );
+  return {
+    id: r.rows[0].id,
+    name: r.rows[0].name,
+    grade: r.rows[0].grade,
+    schoolYear: r.rows[0].school_year,
+    schoolId: r.rows[0].school_id || null,
+    schoolName: school.rows[0]?.name || null,
+  };
+}
 export async function deleteClass({ institutionId, classId }) {
   return transaction(async (client) => {
     const schoolClass = await client.query(
