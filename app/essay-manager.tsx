@@ -1682,6 +1682,7 @@ function ApplyEssay({
   const [result, setResult] = useState<EssayApplication | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [preview, setPreview] = useState<Blob | null>(null);
   useEffect(() => {
     request<SchoolClass[]>('classes')
       .then(setClasses)
@@ -1716,6 +1717,30 @@ function ApplyEssay({
             ...form,
             rubricId: form.rubricId || null,
             opensAt: form.opensAt ? new Date(form.opensAt).toISOString() : '',
+            ...options,
+          }),
+        }),
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  // Prévia da folha do tema escolhido, antes de registrar a aplicação.
+  async function showPreview() {
+    setBusy(true);
+    setError('');
+    try {
+      setPreview(
+        await pdf('essay-sheets/pdf', {
+          method: 'POST',
+          body: JSON.stringify({
+            promptId: form.promptId,
+            teacherName: form.teacherName,
+            className: '',
+            date: '',
+            studentName: '',
             ...options,
           }),
         }),
@@ -1969,19 +1994,29 @@ function ApplyEssay({
           onChange={setOptions}
           maxLines={selectedPrompt?.maxLines}
         />
-        <Button
-          disabled={
-            busy ||
-            !form.promptId ||
-            !form.classIds.length ||
-            !form.appliedOn ||
-            !form.submissionModes.length
-          }
-          onClick={submit}
-        >
-          <Send /> {busy ? 'Registrando…' : 'Registrar aplicação'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={busy || !form.promptId}
+            onClick={showPreview}
+          >
+            <Eye /> Pré-visualizar folha
+          </Button>
+          <Button
+            disabled={
+              busy ||
+              !form.promptId ||
+              !form.classIds.length ||
+              !form.appliedOn ||
+              !form.submissionModes.length
+            }
+            onClick={submit}
+          >
+            <Send /> {busy ? 'Registrando…' : 'Registrar aplicação'}
+          </Button>
+        </div>
       </section>
+      <PreviewDialog blob={preview} onClose={() => setPreview(null)} />
     </div>
   );
 }
