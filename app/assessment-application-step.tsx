@@ -16,6 +16,11 @@ const batchFileNames: Record<BatchKind, string> = {
   exams: 'provas-da-turma.pdf',
   'answer-cards': 'cartoes-resposta-da-turma.pdf',
 };
+const applicationStatusLabel: Record<string, string> = {
+  queued: 'Na fila',
+  completed: 'PDF pronto',
+  failed: 'Falhou',
+};
 export function AssessmentApplicationStep({
   apiUrl,
   assessmentId,
@@ -335,11 +340,12 @@ export function AssessmentApplicationStep({
         </>
       ) : (
         <>
-          <p>Aplicação criada: {application.id}</p>
+          <p>Aplicação criada para a turma.</p>
           {application.assignments.map((a) => (
             <p key={a.id}>
               {a.studentName} · Versão {a.versionCode} ·{' '}
-              {a.renderStatus || a.status}
+              {applicationStatusLabel[a.renderStatus || a.status || ''] ??
+                'Processando'}
               {a.error && (
                 <span className="mt-1 block max-h-48 overflow-auto text-xs break-words whitespace-pre-wrap text-rose-700">
                   {a.error}
@@ -353,6 +359,12 @@ export function AssessmentApplicationStep({
             );
             return (
               <div className="space-y-3">
+                {!ready && (
+                  <p className="text-xs text-slate-500">
+                    Os downloads ficam disponíveis quando todos os PDFs
+                    estiverem prontos.
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <Button
                     variant="outline"
