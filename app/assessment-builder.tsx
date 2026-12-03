@@ -1442,9 +1442,9 @@ export function AssessmentBuilder({
               <FolderOpen className="size-4" /> Provas recentes
             </button>
             {workspaceId && (
-              <span className="text-xs font-medium text-slate-500">
+              <output className="text-xs font-medium text-slate-500">
                 {saveStatus || 'Salvando rascunho…'}
-              </span>
+              </output>
             )}
           </div>
           <ol className="flex gap-2 overflow-x-auto pb-1 lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0">
@@ -1494,25 +1494,15 @@ export function AssessmentBuilder({
           </p>
         </nav>
       )}
-      {workspaceId && (
+      {workspaceId && saveStatus.startsWith('Não salvo') && (
         <div className="mb-3 text-sm">
           <output>{saveStatus}</output>
-          {saveStatus.startsWith('Não salvo') && (
-            <>
-              <Button
-                variant="outline"
-                onClick={() => setSaveRetry((n) => n + 1)}
-              >
-                Tentar salvar novamente
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => openWorkspace(workspaceId)}
-              >
-                Reabrir versão salva
-              </Button>
-            </>
-          )}
+          <Button variant="outline" onClick={() => setSaveRetry((n) => n + 1)}>
+            Tentar salvar novamente
+          </Button>
+          <Button variant="outline" onClick={() => openWorkspace(workspaceId)}>
+            Reabrir versão salva
+          </Button>
         </div>
       )}
       {message && <output className="my-3 block text-sm">{message}</output>}
