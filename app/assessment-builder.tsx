@@ -2573,6 +2573,7 @@ export function AssessmentBuilder({
                           <Button
                             variant="outline"
                             disabled={index === 0}
+                            aria-label={`Mover questão ${index + 1} para cima`}
                             onClick={() => moveQuestion(section.id, id, -1)}
                           >
                             ↑
@@ -2580,6 +2581,7 @@ export function AssessmentBuilder({
                           <Button
                             variant="outline"
                             disabled={index === section.selected.size - 1}
+                            aria-label={`Mover questão ${index + 1} para baixo`}
                             onClick={() => moveQuestion(section.id, id, 1)}
                           >
                             ↓
