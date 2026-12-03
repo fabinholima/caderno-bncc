@@ -1512,7 +1512,11 @@ export function AssessmentBuilder({
           </Button>
         </div>
       )}
-      {message && <output className="my-3 block text-sm">{message}</output>}
+      {message && (
+        <output className="my-3 block rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
+          {message}
+        </output>
+      )}
       <Dialog
         open={Boolean(pendingDelete)}
         onOpenChange={(open) => {

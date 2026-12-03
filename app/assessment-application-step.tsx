@@ -365,7 +365,7 @@ export function AssessmentApplicationStep({
                     estiverem prontos.
                   </p>
                 )}
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>button]:h-auto [&>button]:min-h-10 [&>button]:py-2 [&>button]:whitespace-normal [&>button]:text-center">
                   <Button
                     variant="outline"
                     disabled={downloading || !ready}
