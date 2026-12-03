@@ -1405,6 +1405,13 @@ export function AssessmentBuilder({
     institutionName.trim().length > 0 &&
     teacherName.trim().length > 0;
 
+  const finalizeBlockedReason =
+    !assessmentId || !generated || !generatedVersions.length
+      ? 'Gere os PDFs antes de finalizar.'
+      : generatedVersions.some((v) => v.status !== 'completed')
+        ? 'Aguarde a conclusão dos PDFs de todas as versões para finalizar.'
+        : '';
+
   return (
     <div className="mx-auto max-w-[1450px] px-5 py-7 sm:px-8 sm:py-9">
       <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
@@ -2521,16 +2528,24 @@ export function AssessmentBuilder({
                       Gerar PDFs novamente
                     </Button>
                     <Button
-                      disabled={
-                        !assessmentId ||
-                        !generated ||
-                        !generatedVersions.length ||
-                        generatedVersions.some((v) => v.status !== 'completed')
+                      disabled={Boolean(finalizeBlockedReason)}
+                      aria-describedby={
+                        finalizeBlockedReason
+                          ? 'finalizar-revisao-motivo'
+                          : undefined
                       }
                       onClick={() => setStep(5)}
                     >
                       Finalizar revisão e aplicar à turma
                     </Button>
+                    {finalizeBlockedReason && (
+                      <p
+                        id="finalizar-revisao-motivo"
+                        className="w-full text-xs text-slate-500"
+                      >
+                        {finalizeBlockedReason}
+                      </p>
+                    )}
                   </div>
                 </>
               )}
