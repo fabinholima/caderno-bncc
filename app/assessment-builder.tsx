@@ -2108,12 +2108,14 @@ export function AssessmentBuilder({
                 remover da seção ativa
               </p>
             </header>
-            <Input
-              aria-label="Filtrar por habilidade BNCC"
-              placeholder="Habilidade BNCC"
-              value={questionSkill}
-              onChange={(e) => setQuestionSkill(e.target.value)}
-            />
+            <div className="p-4 pb-0">
+              <Input
+                aria-label="Filtrar por habilidade BNCC"
+                placeholder="Habilidade BNCC"
+                value={questionSkill}
+                onChange={(e) => setQuestionSkill(e.target.value)}
+              />
+            </div>
             <div className="grid gap-2 border-b border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2 xl:grid-cols-3">
               <NativeSelect
                 aria-label="Formato das questões"
@@ -2645,16 +2647,29 @@ export function AssessmentBuilder({
                 alternativas de cada versão.
               </p>
               {step === 2 && (
-                <Button
-                  className="mt-4 w-full"
-                  disabled={saving || !chosen.length}
-                  onClick={() => {
-                    setMessage('');
-                    setStep(3);
-                  }}
-                >
-                  Continuar para organização
-                </Button>
+                <>
+                  <Button
+                    className="mt-4 w-full"
+                    disabled={saving || !chosen.length}
+                    aria-describedby={
+                      chosen.length ? undefined : 'continuar-organizacao-motivo'
+                    }
+                    onClick={() => {
+                      setMessage('');
+                      setStep(3);
+                    }}
+                  >
+                    Continuar para organização
+                  </Button>
+                  {!chosen.length && (
+                    <p
+                      id="continuar-organizacao-motivo"
+                      className="mt-2 text-xs text-slate-500"
+                    >
+                      Escolha ao menos uma questão para continuar.
+                    </p>
+                  )}
+                </>
               )}
             </section>
           )}
