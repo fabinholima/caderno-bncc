@@ -35,20 +35,28 @@ ${lines}
 \\vfil}\\hss}}`;
 }
 
+// QR do cartão: mesmo tamanho em todos os modelos de cartão (simulado, prova
+// básica e certo/errado), para o leitor encontrar o código sempre no mesmo lugar.
+const ANSWER_CARD_QR_MM = 20;
+
 export function renderAnswerCardHeader({
   institution,
   title,
   grade,
   candidateName,
   candidatePhoto = null,
-  qr,
+  qrFileName = '',
 }) {
+  const qr = qrFileName
+    ? `\\externalfigure[${qrFileName}][width=${ANSWER_CARD_QR_MM}mm,height=${ANSWER_CARD_QR_MM}mm]`
+    : '';
   return `\\dontleavehmode\\hbox to \\hsize{
-\\framed[width=\\dimexpr\\textwidth-27mm\\relax,height=22mm,frame=off,align={middle,lohi}]{
-  {\\tfc\\bold{CARTÃO-RESPOSTA}}\\par
-  \\blank[1mm]
-  {\\tfb\\bold{${institution}}}\\par
-  {\\tfx ${title} · ${grade}}
+\\framed[width=\\dimexpr\\textwidth-24mm\\relax,height=22mm,frame=off,align={middle,lohi}]{
+  {\\tfa\\bold{CARTÃO-RESPOSTA}}\\par
+  \\blank[.5mm]
+  {\\tfx\\bold{${institution}}}\\par
+  \\blank[.5mm]
+  {\\switchtobodyfont[8pt]${title} · ${grade}}
 }\\hfill
 \\framed[width=22mm,height=22mm,frame=off,align={middle,lohi}]{${qr}}}
 \\blank[small]

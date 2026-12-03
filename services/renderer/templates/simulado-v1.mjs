@@ -36,9 +36,6 @@ export const simulatedExamV1 = Object.freeze({
       throw new Error('Identificador QR inválido.');
     if (mode === 'student' && Number(questionCount) > 90)
       throw new Error('O layout de simulado aceita no máximo 90 questões.');
-    const qr = qrFileName
-      ? `\\externalfigure[${qrFileName}][width=19mm,height=19mm]`
-      : '';
     const examHeader = renderInstitutionalHeader({
       institution,
       logoFileName,
@@ -60,7 +57,7 @@ export const simulatedExamV1 = Object.freeze({
       candidateName,
       candidateNumber,
       candidatePhoto,
-      qr,
+      qrFileName,
     });
     const details = [
       teacherName && `Professor(a): ${teacherName}`,

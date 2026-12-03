@@ -1,6 +1,4 @@
-import {
-  renderAnswerCardHeader,
-} from './answer-card-header.mjs';
+import { renderAnswerCardHeader } from './answer-card-header.mjs';
 import { fiveOptionAnswerSheet } from './five-option-answer-grid.mjs';
 import { renderCompactExamHeader } from './institutional-header.mjs';
 
@@ -53,9 +51,6 @@ export const basicExamV1 = Object.freeze({
       : '';
     if (qrPayload && !/^CBS?1:[0-9a-f-]{36}:[0-9a-f]{20}$/.test(qrPayload))
       throw new Error('Identificador QR inválido.');
-    const qr = qrFileName
-      ? `\\externalfigure[${qrFileName}][width=14mm,height=14mm]`
-      : '';
     const customInstitutionalHeader = renderCompactExamHeader({
       institution,
       logoFileName,
@@ -82,16 +77,15 @@ export const basicExamV1 = Object.freeze({
       candidateNumber,
       version,
       candidatePhoto,
-      qr,
+      qrFileName,
     });
     const header = previewOnly
       ? ''
       : mode === 'student'
         ? institutionalHeader
         : classicHeader;
-    const defaultAnswerSheet = answerLabels.length === 5
-      ? fiveOptionAnswerSheet(questionCount)
-      : '';
+    const defaultAnswerSheet =
+      answerLabels.length === 5 ? fiveOptionAnswerSheet(questionCount) : '';
     const answerSheet =
       mode === 'student' && !omitAnswerSheet && !previewOnly
         ? `\\page
@@ -99,9 +93,7 @@ export const basicExamV1 = Object.freeze({
 \\blank[small]
 ${answerCardHeader}
 \\blank[medium]
-${
-  answerSheetBody || defaultAnswerSheet
-}
+${answerSheetBody || defaultAnswerSheet}
 \\vfill
 \\noindent\\blackrule[width=8mm,height=8mm]\\hfill\\blackrule[width=8mm,height=8mm]`
         : '';
@@ -126,14 +118,18 @@ ${
 \\definecolor[normalheaderrule][s=.45]
 ${compactLayout ? `\\setuppapersize[${paper}]` : '\\setuppapersize[A4]'}
 \\setupbodyfont[${font},${fontSize}pt]
-${compactLayout ? `\\setuplayout[topspace=13mm,backspace=18mm,width=middle,height=middle,header=0mm,headerdistance=0mm,footer=6mm,footerdistance=4mm]` : `\\setuplayout[
+${
+  compactLayout
+    ? `\\setuplayout[topspace=13mm,backspace=18mm,width=middle,height=middle,header=0mm,headerdistance=0mm,footer=6mm,footerdistance=4mm]`
+    : `\\setuplayout[
   topspace=1.5cm,
   backspace=2cm,
   width=middle,
   height=middle,
   header=.1cm,
   footer=1cm
-]`}
+]`
+}
 \\setuppagenumbering[location={footer,right},style=\\tfx]
 \\setupalign[hyphenated,hz,hanging,tolerant,stretch]
 
