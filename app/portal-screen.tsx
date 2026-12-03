@@ -1650,6 +1650,14 @@ export default function Home() {
                     Cadastre unidades reutilizáveis, relacione habilidades da
                     BNCC e prepare questões para qualquer formato de avaliação.
                   </p>
+                  {!canEditCatalog && (
+                    <p
+                      id="nova-questao-motivo"
+                      className="mt-2 max-w-2xl text-sm text-slate-500"
+                    >
+                      Apenas editores do portal podem cadastrar novas questões.
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -1662,6 +1670,9 @@ export default function Home() {
                   <Button
                     onClick={openNewQuestion}
                     disabled={!canEditCatalog}
+                    aria-describedby={
+                      canEditCatalog ? undefined : 'nova-questao-motivo'
+                    }
                     size="lg"
                     className="h-11 px-4"
                   >
