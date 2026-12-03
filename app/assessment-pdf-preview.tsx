@@ -41,23 +41,22 @@ export function AssessmentPdfPreview({
     <article className="space-y-3 rounded-xl border bg-white p-4">
       <h3 className="font-bold">Versão {code}</h3>
       {error && <p role="alert">{error}</p>}
-      {urls.map((url, index) => (
-        <div key={url}>
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            className="text-blue-700 underline"
-          >
-            Abrir {index ? 'gabarito' : 'prova'} em tela inteira
-          </a>
-          <iframe
-            title={`${index ? 'Gabarito' : 'Prova'} — versão ${code}`}
-            src={url}
-            className="mt-2 h-[650px] w-full border"
-          />
-        </div>
-      ))}
+      {urls.length > 0 && (
+        <ul className="flex flex-wrap gap-3 text-sm">
+          {urls.map((url, index) => (
+            <li key={url}>
+              <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center rounded-md border border-blue-200 px-3 py-2 font-semibold text-blue-700 hover:bg-blue-50"
+              >
+                Abrir {index ? 'gabarito' : 'prova'} (PDF)
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </article>
   );
 }
