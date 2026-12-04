@@ -67,7 +67,7 @@ test('renderiza cartão OMR com marcas de alinhamento e cinco círculos', async 
   );
   assert.match(tex, /\\bold\{CARTÃO-RESPOSTA\}/);
   // Nome impresso a partir da turma; o único campo para preencher é a assinatura.
-  assert.match(tex, /\{\\tfa\\bold\{\\WORD\{Aluno Demonstração\}\}\}/);
+  assert.match(tex, /\{\\tfx\\bold\{\\WORD\{Aluno Demonstração\}\}\}/);
   const card = tex.slice(tex.indexOf('CARTÃO-RESPOSTA'));
   assert.equal((card.match(/\\bold\{Assinatura:\}/g) || []).length, 1);
   assert.doesNotMatch(card, /Aluno\(a\)/);
@@ -201,7 +201,7 @@ test('renderiza o Modelo 3 em duas colunas com folha de respostas OMR', async ()
     /\\startmixedcolumns\[n=2,balance=yes,distance=8mm,separator=rule,rulethickness=\.5pt,rulecolor=modelthreerule\]/,
   );
   assert.match(tex, /\\bold\{FOLHA DE RESPOSTAS\}/);
-  assert.match(tex, /\\tfa\\bold\{\\WORD\{Estudante Modelo\}\}/);
+  assert.match(tex, /\\tfx\\bold\{\\WORD\{Estudante Modelo\}\}/);
   assert.match(tex, /\\bold\{Assinatura:\}/);
   assert.match(tex, /Versão A/);
   assert.doesNotMatch(tex, /\\NC Escola:/);

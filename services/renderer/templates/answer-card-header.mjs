@@ -20,7 +20,7 @@ export function renderAnswerCardStudent({
   //                    Assinatura: ______________________________
   const photo = candidateName ? photoBox(candidatePhoto) : '';
   const student = candidateName
-    ? `{\\tfa\\bold{\\WORD{${candidateName}}}}`
+    ? `{\\tfx\\bold{\\WORD{${candidateName}}}}`
     : `{\\tfx\\color[darkgray]{Cartão sem aluno vinculado. Os cartões com o nome de cada aluno são gerados na aplicação da turma.}}`;
   const lines = `\\dontleavehmode\\hbox to \\hsize{${student}\\hss}\\par
 \\blank[3mm]
