@@ -37,7 +37,7 @@ ${lines}
 
 // QR do cartão: mesmo tamanho em todos os modelos de cartão (simulado, prova
 // básica e certo/errado), para o leitor encontrar o código sempre no mesmo lugar.
-const ANSWER_CARD_QR_MM = 20;
+const ANSWER_CARD_QR_MM = 24;
 
 export function renderAnswerCardHeader({
   institution,
@@ -51,14 +51,14 @@ export function renderAnswerCardHeader({
     ? `\\externalfigure[${qrFileName}][width=${ANSWER_CARD_QR_MM}mm,height=${ANSWER_CARD_QR_MM}mm]`
     : '';
   return `\\dontleavehmode\\hbox to \\hsize{
-\\framed[width=\\dimexpr\\textwidth-24mm\\relax,height=22mm,frame=off,align={middle,lohi}]{
+\\framed[width=\\dimexpr\\textwidth-28mm\\relax,height=26mm,frame=off,align={middle,lohi}]{
   {\\tfa\\bold{CARTÃO-RESPOSTA}}\\par
   \\blank[.5mm]
   {\\tfx\\bold{${institution}}}\\par
   \\blank[.5mm]
   {\\switchtobodyfont[8pt]${title} · ${grade}}
 }\\hfill
-\\framed[width=22mm,height=22mm,frame=off,align={middle,lohi}]{${qr}}}
+\\framed[width=26mm,height=26mm,frame=off,align={middle,lohi}]{${qr}}}
 \\blank[small]
 ${renderAnswerCardStudent({ candidateName, candidatePhoto })}`;
 }
