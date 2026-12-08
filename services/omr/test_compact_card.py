@@ -107,6 +107,18 @@ class CompactCardReading(unittest.TestCase):
             cv2.imwrite(path, image)
             return reader.read_card(path, profile)
 
+    def test_small_photo_from_phone_or_message_is_read(self):
+        # Foto reduzida (~480 px de largura, como em mensagens) e leve compressão.
+        profile = profile_for('compacto-10-v1')
+        image = cv2.resize(card(profile), None, fx=.4, fy=.4, interpolation=cv2.INTER_AREA)
+        image = cv2.GaussianBlur(image, (3, 3), .8)
+        ok, encoded = cv2.imencode('.jpg', image, [cv2.IMWRITE_JPEG_QUALITY, 90])
+        self.assertTrue(ok)
+        result = self.read(cv2.imdecode(encoded, cv2.IMREAD_COLOR), profile)
+        self.assertFalse(result['requiresReview'])
+        self.assertEqual([row['selectedLabels'] for row in result['answers']],
+                         [[profile['labels'][index % len(profile['labels'])]] for index in range(10)])
+
     def test_two_formats_and_rotated_photo(self):
         for template in ('compacto-10-v1', 'certo-errado-10-v1'):
             profile = profile_for(template)

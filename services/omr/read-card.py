@@ -171,8 +171,17 @@ def snap_to_grid(columns, radius, slope, restore_leading=True):
     return ordered
 
 
-def compact_registration(gray, qr_points, profile):
-    """Locate the four solid marks, then rectify their shared millimetre frame."""
+def compact_registration(gray, qr_points, profile, factor=1):
+    """Locate the four solid marks, then rectify their shared millimetre frame.
+
+    factor > 1 searches a enlarged copy of the photo. Small photos (celular
+    reduzido, mensagem, WhatsApp) round the corners of the marks, so the square
+    test fails on the original size; the rectified image keeps the millimetre
+    geometry either way.
+    """
+    if factor > 1:
+        gray = cv2.resize(gray, None, fx=factor, fy=factor, interpolation=cv2.INTER_CUBIC)
+        qr_points = np.asarray(qr_points, np.float32) * factor
     _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
     contours, _ = cv2.findContours(binary, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
     candidates = []
@@ -253,6 +262,10 @@ def compact_registration(gray, qr_points, profile):
 
 def read_compact(gray, qr_points, payload, profile):
     registration = compact_registration(gray, qr_points, profile)
+    # Primeiro a foto original (comportamento de sempre). Só se as marcas não
+    # forem encontradas numa foto pequena, tenta de novo com a cópia ampliada.
+    if registration is None and min(gray.shape) < 1000:
+        registration = compact_registration(gray, qr_points, profile, factor=2)
     if registration is None:
         return {'qrPayload': payload, 'answers': [], 'requiresReview': True,
                 'reviewReason': 'Não foi possível localizar as quatro marcas do cartão compacto. Fotografe o QR e todo o quadro de respostas.'}
