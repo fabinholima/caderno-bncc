@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import { apiFetch } from '@/lib/api-client';
+import { isCompactTemplate } from '@/lib/compact-assessment.mjs';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
 type Assignment = {
@@ -12,6 +13,7 @@ type Assignment = {
   error?: string | null;
 };
 type BatchKind = 'answer-cards' | 'exams';
+type CardLayout = 'uma' | 'duas';
 const batchFileNames: Record<BatchKind, string> = {
   exams: 'provas-da-turma.pdf',
   'answer-cards': 'cartoes-resposta-da-turma.pdf',
@@ -48,8 +50,11 @@ export function AssessmentApplicationStep({
   // Prévia do lote: o mesmo PDF que seria baixado, aberto na própria tela.
   const [preview, setPreview] = useState<{
     kind: BatchKind;
+    layout: CardLayout;
     url: string;
   } | null>(null);
+  // Cartões-resposta: uma folha por aluno, ou duas folhas de alunos por A4 (modelos compactos).
+  const [cardLayout, setCardLayout] = useState<CardLayout>('uma');
   useEffect(
     () => () => {
       if (preview) URL.revokeObjectURL(preview.url);
@@ -146,10 +151,12 @@ export function AssessmentApplicationStep({
     }
   }
   // Provas completas ou só a página do cartão de cada aluno, num PDF da turma.
-  async function fetchBatch(kind: BatchKind) {
+  async function fetchBatch(kind: BatchKind, layout: CardLayout = 'uma') {
     if (!application) return null;
+    const query =
+      kind === 'answer-cards' && layout === 'duas' ? '?layout=duas' : '';
     const r = await apiFetch(
-      `${apiUrl}/api/assessment-applications/${application.id}/${kind === 'exams' ? 'pdf' : 'answer-cards.pdf'}`,
+      `${apiUrl}/api/assessment-applications/${application.id}/${kind === 'exams' ? 'pdf' : 'answer-cards.pdf'}${query}`,
     );
     if (!r.ok) {
       const body = (await r.json().catch(() => null)) as {
@@ -173,11 +180,13 @@ export function AssessmentApplicationStep({
     a.remove();
   }
   async function download(kind: BatchKind = 'answer-cards') {
-    if (preview?.kind === kind) return saveBatch(kind, preview.url);
+    const layout: CardLayout = kind === 'answer-cards' ? cardLayout : 'uma';
+    if (preview?.kind === kind && preview.layout === layout)
+      return saveBatch(kind, preview.url);
     setDownloading(true);
     setError('');
     try {
-      const url = await fetchBatch(kind);
+      const url = await fetchBatch(kind, layout);
       if (!url) return;
       saveBatch(kind, url);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -188,11 +197,12 @@ export function AssessmentApplicationStep({
     }
   }
   async function openPreview(kind: BatchKind) {
+    const layout: CardLayout = kind === 'answer-cards' ? cardLayout : 'uma';
     setDownloading(true);
     setError('');
     try {
-      const url = await fetchBatch(kind);
-      if (url) setPreview({ kind, url });
+      const url = await fetchBatch(kind, layout);
+      if (url) setPreview({ kind, layout, url });
     } catch (e) {
       setError(String(e));
     } finally {
@@ -364,6 +374,23 @@ export function AssessmentApplicationStep({
                     Os downloads ficam disponíveis quando todos os PDFs
                     estiverem prontos.
                   </p>
+                )}
+                {isCompactTemplate(application.template ?? '') && (
+                  <label className="flex items-start gap-2 text-sm text-slate-700">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={cardLayout === 'duas'}
+                      disabled={downloading}
+                      onChange={(event) =>
+                        setCardLayout(event.target.checked ? 'duas' : 'uma')
+                      }
+                    />
+                    <span>
+                      Duas folhas de alunos por A4 (cartão de cima e de baixo,
+                      cada um com nome e QR)
+                    </span>
+                  </label>
                 )}
                 <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>button]:h-auto [&>button]:min-h-10 [&>button]:py-2 [&>button]:whitespace-normal [&>button]:text-center">
                   <Button

@@ -1994,6 +1994,7 @@ const server = createServer(async (request, response) => {
         institutionId,
         applicationId: answerCardBatchMatch[1],
         kind: 'answer-card',
+        layout: url.searchParams.get('layout') === 'duas' ? 'duas' : 'uma',
       });
       if (file.error) return json(response, file.status, { error: file.error });
       await streamApplicationBatchFile(

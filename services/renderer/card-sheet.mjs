@@ -209,24 +209,27 @@ function halfPlan({ kind, snapshot, profile, top, filled }) {
 
 // Dois cartões de alunos na mesma folha (um em cima, outro embaixo), cada um
 // com o próprio nome e QR. Os dois snapshots devem ser da mesma versão.
-export function studentPairPlan(first, second) {
+// `second` pode ser null: a última folha de uma turma ímpar leva um cartão só.
+export function studentPairPlan(first, second = null) {
   const template = first.render?.template;
-  if (!isCompactTemplate(template) || second.render?.template !== template)
+  if (
+    !isCompactTemplate(template) ||
+    (second && second.render?.template !== template)
+  )
     throw new Error('Os dois cartões precisam ser do mesmo modelo compacto.');
   const questions = flattenQuestions(first);
   const profile = compactCardProfile(template, questions.length);
-  return {
-    widthMm: PAGE_W,
-    heightMm: PAGE_H,
-    cut: { y: CUT_Y, x1: 6, x2: PAGE_W - 6 },
-    halves: [
-      halfPlan({
-        kind: 'student',
-        snapshot: first,
-        profile,
-        top: HALF_TOP[0],
-        filled: null,
-      }),
+  const halves = [
+    halfPlan({
+      kind: 'student',
+      snapshot: first,
+      profile,
+      top: HALF_TOP[0],
+      filled: null,
+    }),
+  ];
+  if (second)
+    halves.push(
       halfPlan({
         kind: 'student',
         snapshot: second,
@@ -234,7 +237,12 @@ export function studentPairPlan(first, second) {
         top: HALF_TOP[1],
         filled: null,
       }),
-    ],
+    );
+  return {
+    widthMm: PAGE_W,
+    heightMm: PAGE_H,
+    cut: { y: CUT_Y, x1: 6, x2: PAGE_W - 6 },
+    halves,
     questionCount: questions.length,
   };
 }
@@ -281,10 +289,10 @@ export async function renderCardSheetPdf(snapshot, { qrPng = null } = {}) {
   return drawSheet(cardSheetPlan(snapshot), [qrPng]);
 }
 
-// Duas folhas de alunos: `qrPngs` tem um QR por aluno, na ordem de cima para baixo.
+// Folha de alunos: `qrPngs` tem um QR por cartão desenhado, de cima para baixo.
 export async function renderStudentPairPdf(
   first,
-  second,
+  second = null,
   { qrPngs = [null, null] } = {},
 ) {
   return drawSheet(studentPairPlan(first, second), qrPngs);

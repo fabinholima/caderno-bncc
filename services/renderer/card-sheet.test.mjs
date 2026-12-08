@@ -138,3 +138,21 @@ test('folha de dois alunos: duas metades de aluno, com QR e sem gabarito', async
     plan.halves[1].texts.some((t) => t.text === 'Aluno(a): Bruno Lima'),
   );
 });
+
+test('folha com um cartão só (turma ímpar): uma metade, com QR, e PDF válido', async () => {
+  const { studentPairPlan, renderStudentPairPdf } = await import(
+    './card-sheet.mjs'
+  );
+  const questions = Array.from({ length: 10 }, (_, index) =>
+    question(index + 1, 'alt-a', 2),
+  );
+  const only = snapshot('certo-errado-10-v1', questions, {}, 'Carla Dias');
+  const plan = studentPairPlan(only, null);
+  assert.equal(plan.halves.length, 1);
+  assert.ok(plan.halves[0].qr);
+  assert.ok(
+    plan.halves[0].texts.some((t) => t.text === 'Aluno(a): Carla Dias'),
+  );
+  const pdf = await PDFDocument.load(await renderStudentPairPdf(only, null));
+  assert.equal(pdf.getPageCount(), 1);
+});
