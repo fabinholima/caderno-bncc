@@ -207,6 +207,38 @@ function halfPlan({ kind, snapshot, profile, top, filled }) {
   return plan;
 }
 
+// Dois cartões de alunos na mesma folha (um em cima, outro embaixo), cada um
+// com o próprio nome e QR. Os dois snapshots devem ser da mesma versão.
+export function studentPairPlan(first, second) {
+  const template = first.render?.template;
+  if (!isCompactTemplate(template) || second.render?.template !== template)
+    throw new Error('Os dois cartões precisam ser do mesmo modelo compacto.');
+  const questions = flattenQuestions(first);
+  const profile = compactCardProfile(template, questions.length);
+  return {
+    widthMm: PAGE_W,
+    heightMm: PAGE_H,
+    cut: { y: CUT_Y, x1: 6, x2: PAGE_W - 6 },
+    halves: [
+      halfPlan({
+        kind: 'student',
+        snapshot: first,
+        profile,
+        top: HALF_TOP[0],
+        filled: null,
+      }),
+      halfPlan({
+        kind: 'student',
+        snapshot: second,
+        profile,
+        top: HALF_TOP[1],
+        filled: null,
+      }),
+    ],
+    questionCount: questions.length,
+  };
+}
+
 export function cardSheetPlan(snapshot) {
   const template = snapshot.render?.template;
   if (!isCompactTemplate(template))
@@ -246,7 +278,19 @@ const mmToPt = (mm) => (mm * 72) / 25.4;
 // Desenha o plano em uma página A4 (PDF). `qrPng` são os bytes do QR da
 // aplicação (ou null, caso a versão não tenha QR); sem ele, a caixa fica vazia.
 export async function renderCardSheetPdf(snapshot, { qrPng = null } = {}) {
-  const plan = cardSheetPlan(snapshot);
+  return drawSheet(cardSheetPlan(snapshot), [qrPng]);
+}
+
+// Duas folhas de alunos: `qrPngs` tem um QR por aluno, na ordem de cima para baixo.
+export async function renderStudentPairPdf(
+  first,
+  second,
+  { qrPngs = [null, null] } = {},
+) {
+  return drawSheet(studentPairPlan(first, second), qrPngs);
+}
+
+async function drawSheet(plan, qrPngs) {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([mmToPt(PAGE_W), mmToPt(PAGE_H)]);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
@@ -340,9 +384,13 @@ export async function renderCardSheetPdf(snapshot, { qrPng = null } = {}) {
     dashArray: [3, 2],
   });
 
-  if (qrPng) {
-    const image = await pdf.embedPng(qrPng);
-    const qr = plan.halves[0].qr;
+  // Um QR por metade de aluno, na ordem das metades.
+  const withQr = plan.halves.filter((half) => half.qr);
+  for (const [index, half] of withQr.entries()) {
+    const png = qrPngs[index];
+    if (!png) continue;
+    const image = await pdf.embedPng(png);
+    const qr = half.qr;
     page.drawImage(image, {
       x: x(qr.x),
       y: y(qr.y + qr.size),

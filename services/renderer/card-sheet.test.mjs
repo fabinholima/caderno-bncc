@@ -21,13 +21,13 @@ function question(number, correctKey, labelsCount = 5) {
   };
 }
 
-function snapshot(template, questions, extra = {}) {
+function snapshot(template, questions, extra = {}, candidate = 'Aluno Teste') {
   return {
     schemaVersion: '1.0',
     institution: { name: 'Escola Exemplo' },
     assessment: { title: 'Prova de teste', grade: '9º ano' },
     version: { code: 'A', qrFileName: 'assessment-qr.png' },
-    candidate: { name: 'Aluno Teste' },
+    candidate: { name: candidate },
     sections: [{ title: '', subject: 'Ciências', columns: 1, questions }],
     questions,
     render: { template, font: 'plex', fontSize: 10, mode: 'student', ...extra },
@@ -120,4 +120,21 @@ test('renderCardSheetPdf gera uma página A4 com o cartão e o gabarito', async 
   const { width, height } = pdf.getPage(0).getSize();
   assert.ok(Math.abs(width - (210 * 72) / 25.4) < 0.5);
   assert.ok(Math.abs(height - (297 * 72) / 25.4) < 0.5);
+});
+
+test('folha de dois alunos: duas metades de aluno, com QR e sem gabarito', async () => {
+  const { studentPairPlan } = await import('./card-sheet.mjs');
+  const questions = Array.from({ length: 10 }, (_, index) =>
+    question(index + 1, 'alt-a', 2),
+  );
+  const first = snapshot('certo-errado-10-v1', questions, {}, 'Ana Souza');
+  const second = snapshot('certo-errado-10-v1', questions, {}, 'Bruno Lima');
+  const plan = studentPairPlan(first, second);
+  assert.equal(plan.halves.length, 2);
+  assert.ok(plan.halves.every((half) => half.qr));
+  assert.ok(plan.halves.every((half) => half.circles.every((c) => !c.filled)));
+  assert.ok(plan.halves[0].texts.some((t) => t.text === 'Aluno(a): Ana Souza'));
+  assert.ok(
+    plan.halves[1].texts.some((t) => t.text === 'Aluno(a): Bruno Lima'),
+  );
 });
