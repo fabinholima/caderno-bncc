@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { renderCardSheet, correctLabelsFor } from './card-sheet.mjs';
+import { PDFDocument } from 'pdf-lib';
+import {
+  cardSheetPlan,
+  correctLabelsFor,
+  renderCardSheetPdf,
+} from './card-sheet.mjs';
 
 function question(number, correctKey, labelsCount = 5) {
   const keys = ['alt-a', 'alt-b', 'alt-c', 'alt-d', 'alt-e'].slice(
@@ -22,7 +27,7 @@ function snapshot(template, questions, extra = {}) {
     institution: { name: 'Escola Exemplo' },
     assessment: { title: 'Prova de teste', grade: '9º ano' },
     version: { code: 'A', qrFileName: 'assessment-qr.png' },
-    candidate: { name: '' },
+    candidate: { name: 'Aluno Teste' },
     sections: [{ title: '', subject: 'Ciências', columns: 1, questions }],
     questions,
     render: { template, font: 'plex', fontSize: 10, mode: 'student', ...extra },
@@ -55,45 +60,64 @@ test('folha dupla: cartão do aluno em cima e gabarito pintado embaixo', () => {
   const questions = Array.from({ length: 10 }, (_, index) =>
     question(index + 1, index % 2 ? 'alt-b' : 'alt-a', 2),
   );
-  const source = renderCardSheet(snapshot('certo-errado-10-v1', questions));
-  // Duas metades: uma para o aluno, outra para o gabarito.
-  assert.equal(source.match(/QUADRO DE RESPOSTAS/g).length, 1);
-  assert.equal(source.match(/GABARITO DO PROFESSOR/g).length, 1);
-  assert.equal(source.match(/Cartão-resposta do aluno/g).length, 1);
-  // Esferas pintadas: uma por questão (C ou E), só na metade do gabarito.
-  const filled = source.match(/fill fullcircle/g) ?? [];
+  const plan = cardSheetPlan(snapshot('certo-errado-10-v1', questions));
+  const [student, answerKey] = plan.halves;
+  // Metade do aluno: todas as esferas vazias, com QR. Metade do gabarito:
+  // uma esfera pintada por questão, na letra correta, e sem QR.
+  assert.equal(student.circles.filter((c) => c.filled).length, 0);
+  assert.equal(student.circles.length, 20);
+  assert.ok(student.qr);
+  const filled = answerKey.circles.filter((c) => c.filled);
   assert.equal(filled.length, 10);
-  // A metade do aluno mantém QR; a do gabarito reserva o espaço sem QR.
-  assert.equal(source.match(/externalfigure\[assessment-qr\.png\]/g).length, 1);
-  assert.match(source, /\\hbox to 30mm\{\}/);
-  assert.match(source, /\\setuppapersize\[A4\]\[A4\]/);
-  assert.match(source, /\\setupbodyfont\[plex,10pt\]/);
-  assert.match(source, /\\starttext[\s\S]*\\stoptext/);
+  assert.equal(answerKey.qr, null);
+  assert.ok(
+    plan.halves[0].texts.some((t) => t.text.includes('QUADRO DE RESPOSTAS')),
+  );
+  assert.ok(answerKey.texts.some((t) => t.text === 'GABARITO DO PROFESSOR'));
 });
 
-test('folha dupla funciona com o modelo A–E de 30 questões em três blocos', () => {
+test('cada esfera pintada corresponde à letra correta de sua questão', () => {
+  const questions = [question(1, 'alt-b', 2), question(2, 'alt-a', 2)];
+  const plan = cardSheetPlan(snapshot('certo-errado-10-v1', questions));
+  // As esferas saem por linha: C e E de cada questão, nessa ordem. A questão 1
+  // tem gabarito E (índice 1) e a questão 2, C (índice 2).
+  const circles = plan.halves[1].circles;
+  const pintadas = circles
+    .map((c, index) => (c.filled ? index : -1))
+    .filter((index) => index >= 0);
+  assert.deepEqual(pintadas, [1, 2]);
+  assert.equal(circles[1].letter, null);
+  assert.equal(circles[0].letter, 'C');
+});
+
+test('folha dupla A–E de 30 questões usa as 30 linhas do cartão', () => {
   const questions = Array.from({ length: 30 }, (_, index) =>
     question(index + 1, 'alt-d'),
   );
-  const source = renderCardSheet(
-    snapshot('compacto-30-v1', questions, { fontSize: 11 }),
-  );
-  assert.equal(source.match(/fill fullcircle/g).length, 30);
-  assert.match(source, /\\setupbodyfont\[plex,11pt\]/);
+  const plan = cardSheetPlan(snapshot('compacto-30-v1', questions));
+  assert.equal(plan.halves[1].circles.filter((c) => c.filled).length, 30);
+  assert.equal(plan.halves[0].circles.length, 30 * 5);
 });
 
 test('folha dupla recusa modelos que não são compactos', () => {
   const questions = [question(1, 'alt-a', 2)];
   assert.throws(
-    () => renderCardSheet(snapshot('basicexam-v1', questions)),
+    () => cardSheetPlan(snapshot('basicexam-v1', questions)),
     /somente nos modelos compactos/,
   );
 });
 
-test('folha dupla recusa fonte fora da lista permitida', () => {
-  const questions = [question(1, 'alt-a', 2)];
-  const source = renderCardSheet(
-    snapshot('certo-errado-10-v1', questions, { font: 'fonte-inexistente' }),
+test('renderCardSheetPdf gera uma página A4 com o cartão e o gabarito', async () => {
+  const questions = Array.from({ length: 10 }, (_, index) =>
+    question(index + 1, index % 2 ? 'alt-b' : 'alt-a', 2),
   );
-  assert.match(source, /\\setupbodyfont\[plex,10pt\]/);
+  const bytes = await renderCardSheetPdf(
+    snapshot('certo-errado-10-v1', questions),
+  );
+  assert.equal(Buffer.from(bytes.slice(0, 5)).toString(), '%PDF-');
+  const pdf = await PDFDocument.load(bytes);
+  assert.equal(pdf.getPageCount(), 1);
+  const { width, height } = pdf.getPage(0).getSize();
+  assert.ok(Math.abs(width - (210 * 72) / 25.4) < 0.5);
+  assert.ok(Math.abs(height - (297 * 72) / 25.4) < 0.5);
 });

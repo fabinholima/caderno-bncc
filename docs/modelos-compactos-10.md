@@ -21,7 +21,7 @@ Uma foto com dois ou mais cartões (por exemplo, a folha A4 com dois cartões de
 
 Na montagem, marque **Gabarito duplo (cartão e gabarito na mesma folha)** para os modelos compactos. Cada versão gera, além de `prova.pdf` e `gabarito.pdf`, um `gabarito-duplo.pdf`: uma folha A4 com duas metades separadas por linha de corte. A metade de cima é o cartão-resposta do aluno, com QR da aplicação; a de baixo é o gabarito do professor da mesma versão, com as esferas corretas pintadas e sem QR.
 
-O PDF fica disponível em `GET /api/render-jobs/:id/gabarito-duplo` e aparece na lista de versões como **Gabarito duplo** somente quando foi gerado. A opção é recusada na API para modelos que não são compactos. O gerador está em `services/renderer/card-sheet.mjs` e reutiliza o desenho do cartão compacto, então a geometria continua única.
+O PDF fica disponível em `GET /api/render-jobs/:id/gabarito-duplo` e aparece na lista de versões como **Gabarito duplo** somente quando foi gerado. A opção é recusada na API para modelos que não são compactos. O PDF é desenhado diretamente pelo worker (`services/renderer/card-sheet.mjs`, com `pdf-lib`), sem ConTeXt. As marcas e as esferas usam a geometria de `lib/compact-assessment.mjs`, a mesma que o leitor OMR usa, então a folha do professor e o cartão do aluno são lidos nas mesmas posições.
 
 ## Verificação focada
 

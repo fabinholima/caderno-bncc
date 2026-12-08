@@ -1,11 +1,11 @@
 import { resolveContextImageReferences } from '../../lib/context-image-references.mjs';
-import { mkdir, open, stat, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, stat, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { renderAssessment } from './render-contract.mjs';
-import { renderCardSheet } from './card-sheet.mjs';
+import { renderCardSheetPdf } from './card-sheet.mjs';
 import { isCompactTemplate } from '../../lib/compact-assessment.mjs';
 import { renderClassReport, renderStudentReport } from './report-contract.mjs';
 import {
@@ -527,21 +527,27 @@ export async function render(job) {
   );
   await compileAndValidate(studentSource, directory, 'prova');
   await compileAndValidate(answerKeySource, directory, 'gabarito');
-  // Gabarito duplo: cartão do aluno e gabarito na mesma folha A4 (modelos compactos).
+  // Gabarito duplo: cartão do aluno e gabarito na mesma folha A4 (modelos
+  // compactos). Gerado diretamente em PDF, sem ConTeXt.
   const duplicateSheet =
     Boolean(snapshot.render?.gabaritoDuplo) &&
     isCompactTemplate(snapshot.render?.template);
-  const cardSheetSource = path.join(directory, 'gabarito-duplo.tex');
   if (duplicateSheet) {
+    const qrPng = snapshot.version?.qrFileName
+      ? await readFile(path.join(directory, snapshot.version.qrFileName)).catch(
+          () => null,
+        )
+      : null;
     await writeFile(
-      cardSheetSource,
-      renderCardSheet({
-        ...snapshot,
-        render: { ...snapshot.render, mode: 'student' },
-      }),
-      'utf8',
+      path.join(directory, 'gabarito-duplo.pdf'),
+      await renderCardSheetPdf(
+        {
+          ...snapshot,
+          render: { ...snapshot.render, mode: 'student' },
+        },
+        { qrPng },
+      ),
     );
-    await compileAndValidate(cardSheetSource, directory, 'gabarito-duplo');
   }
   const dependencies = await storeRenderDependencies({
     directory,
