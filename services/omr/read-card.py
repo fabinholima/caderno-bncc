@@ -1,4 +1,6 @@
 import json
+import os
+import re
 import sys
 from itertools import combinations
 
@@ -425,6 +427,51 @@ def read_card(file_name, profile=None, qr_only=False):
     }, issues)
 
 
+VALID_PAYLOAD = re.compile(r'^CBS?1:[0-9a-f-]{36}:[0-9a-f]{20}$')
+# Medidas do cartão compacto usadas para recortar cada cartão a partir do QR:
+# o QR tem 30 mm; o cartão começa 8 mm à esquerda do QR e 25 mm acima dele,
+# e termina 165 mm à direita e 72 mm abaixo. Ver lib/compact-assessment.mjs.
+CARD_QR_MM = 30.0
+
+
+def split_photo_cards(file_name, out_dir):
+    """Uma foto com vários cartões: recorta um arquivo por QR de aluno válido.
+
+    Devolve [] quando a foto tem menos de dois QR válidos (foto de um cartão
+    só); nesse caso o fluxo de sempre lê a foto inteira.
+    """
+    image = cv2.imread(file_name)
+    if image is None:
+        raise ValueError("Imagem do cartão não pôde ser aberta")
+    detector = cv2.QRCodeDetector()
+    found, candidate = [], image
+    for turns in range(4):
+        candidate = np.ascontiguousarray(np.rot90(image, turns))
+        ok, payloads, points, _ = detector.detectAndDecodeMulti(candidate)
+        pairs = zip(payloads or [], points if ok and points is not None else [])
+        found = [(payload, quad) for payload, quad in pairs if VALID_PAYLOAD.match(payload or '')]
+        if len(found) >= 2:
+            break
+    if len(found) < 2:
+        return []
+    height, width = candidate.shape[:2]
+    cards = []
+    for index, (payload, quad) in enumerate(found, 1):
+        quad = np.asarray(quad, np.float32).reshape(4, 2)
+        side = float(np.mean([np.linalg.norm(quad[(k + 1) % 4] - quad[k]) for k in range(4)]))
+        mm = side / CARD_QR_MM
+        left, top = quad[:, 0].min(), quad[:, 1].min()
+        x0, y0 = max(0, int(left - 8 * mm)), max(0, int(top - 25 * mm))
+        x1, y1 = min(width, int(left + 165 * mm)), min(height, int(top + 72 * mm))
+        path = os.path.join(out_dir, f'card-{index}.png')
+        cv2.imwrite(path, candidate[y0:y1, x0:x1])
+        cards.append({'file': path, 'qrPayload': payload})
+    return cards
+
+
 if __name__ == "__main__":
-    profile = json.loads(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2] != '--qr-only' else None
-    print(json.dumps(read_card(sys.argv[1], profile, '--qr-only' in sys.argv[2:])))
+    if len(sys.argv) > 3 and sys.argv[2] == '--split':
+        print(json.dumps(split_photo_cards(sys.argv[1], sys.argv[3])))
+    else:
+        profile = json.loads(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2] != '--qr-only' else None
+        print(json.dumps(read_card(sys.argv[1], profile, '--qr-only' in sys.argv[2:])))

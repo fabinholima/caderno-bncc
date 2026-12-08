@@ -15,6 +15,8 @@ O cartão A–E usa duas colunas de cinco linhas. O cartão C/E tem a mesma áre
 
 O gabarito do professor é separado do cartão em branco do aluno e contém as letras corretas da versão. Respostas vazias, duplas ou pouco preenchidas, círculos incompatíveis com a geometria e marcas de referência ausentes exigem revisão. Não há confirmação automática nesses casos. Fotos reais com iluminação, foco e impressão diferentes ainda devem ser verificadas antes de uso em sala.
 
+Uma foto com dois ou mais cartões (por exemplo, a folha A4 com dois cartões de 30 questões) é recortada pelos QR válidos: cada cartão vira uma leitura separada, com o próprio aluno. Uma foto com um cartão só é lida inteira, como antes.
+
 ## Verificação focada
 
 ```sh

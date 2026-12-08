@@ -52,6 +52,21 @@ const run = async (f, profile) =>
     ]),
   );
 
+// Foto com vários cartões (dois ou mais QR de aluno válidos): um arquivo
+// recortado por cartão, que segue o mesmo fluxo de uma página de PDF. Foto
+// com um cartão só (ou falha no recorte) continua sendo lida inteira.
+async function photoCards(photo, directory) {
+  try {
+    const split = JSON.parse(
+      await runCommand(python, [script, photo, '--split', directory]),
+    );
+    if (split.length > 1) return split.map((card) => card.file);
+  } catch {
+    // Falha no recorte: a foto segue pelo caminho de sempre.
+  }
+  return [photo];
+}
+
 async function renderPdfCards(pdf, directory) {
   const info = await runCommand('pdfinfo', [pdf]);
   const pages = Number(/^Pages:\s+(\d+)$/m.exec(info)?.[1]);
@@ -272,7 +287,7 @@ async function tick() {
     const cards =
       j.mime_type === 'application/pdf'
         ? await renderPdfCards(uploaded, d)
-        : [uploaded];
+        : await photoCards(uploaded, d);
     for (let index = 0; index < cards.length; index += 1) {
       let scanId = j.id;
       if (index > 0) {

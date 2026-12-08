@@ -114,6 +114,35 @@ class CompactCardReading(unittest.TestCase):
         self.assertEqual([row['selectedLabels'] for row in result['answers']],
                          [[profile['labels'][index % len(profile['labels'])]] for index in range(30)])
 
+    def test_photo_with_two_cards_is_split_and_each_card_is_read(self):
+        profile = profile_for('compacto-30-v1', 30)
+        marked = card(profile, marked=True, questions=30)
+        blank = card(profile, marked=False, questions=30)
+        # Dois cartões empilhados no espaçamento de 128 mm (6 px/mm), como no A4.
+        gap = round(128 * 6)
+        sheet = np.full((gap + marked.shape[0], marked.shape[1], 3), 255, np.uint8)
+        sheet[:marked.shape[0]] = marked
+        sheet[gap:] = np.minimum(sheet[gap:], blank)
+        expected = [[profile['labels'][index % len(profile['labels'])]] for index in range(30)]
+        with tempfile.TemporaryDirectory() as directory:
+            photo = str(Path(directory) / 'sheet.png')
+            cv2.imwrite(photo, sheet)
+            cards = reader.split_photo_cards(photo, directory)
+            self.assertEqual(len(cards), 2)
+            first = reader.read_card(cards[0]['file'], profile)
+            second = reader.read_card(cards[1]['file'], profile)
+        self.assertFalse(first['requiresReview'])
+        self.assertEqual([row['selectedLabels'] for row in first['answers']], expected)
+        self.assertTrue(second['requiresReview'])
+        self.assertEqual(sum(bool(row['selectedLabels']) for row in second['answers']), 0)
+
+    def test_single_card_photo_is_not_split(self):
+        profile = profile_for('compacto-10-v1')
+        with tempfile.TemporaryDirectory() as directory:
+            photo = str(Path(directory) / 'single.png')
+            cv2.imwrite(photo, card(profile))
+            self.assertEqual(reader.split_photo_cards(photo, directory), [])
+
     def test_small_photo_from_phone_or_message_is_read(self):
         # Foto reduzida (~480 px de largura, como em mensagens) e leve compressão.
         profile = profile_for('compacto-10-v1')
