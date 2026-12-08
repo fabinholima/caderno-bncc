@@ -2732,7 +2732,7 @@ const server = createServer(async (request, response) => {
     const renderMatch =
       request.method === 'GET' &&
       url.pathname.match(
-        /^\/api\/render-jobs\/([0-9a-f-]{36})\/(prova|gabarito)$/i,
+        /^\/api\/render-jobs\/([0-9a-f-]{36})\/(prova|gabarito|gabarito-duplo)$/i,
       );
     if (renderMatch) {
       const file = await getRenderFile({

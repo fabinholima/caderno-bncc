@@ -19,6 +19,8 @@ export type GeneratedVersion = {
   downloads?: {
     prova: string;
     gabarito: string;
+    /** Presente só quando a versão foi gerada com gabarito duplo. */
+    gabaritoDuplo?: string;
     provaTex: string;
     gabaritoTex: string;
   } | null;

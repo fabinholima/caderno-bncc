@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { renderAssessment } from './render-contract.mjs';
+import { renderCardSheet } from './card-sheet.mjs';
+import { isCompactTemplate } from '../../lib/compact-assessment.mjs';
 import { renderClassReport, renderStudentReport } from './report-contract.mjs';
 import {
   storeRenderArtifact,
@@ -525,6 +527,22 @@ export async function render(job) {
   );
   await compileAndValidate(studentSource, directory, 'prova');
   await compileAndValidate(answerKeySource, directory, 'gabarito');
+  // Gabarito duplo: cartão do aluno e gabarito na mesma folha A4 (modelos compactos).
+  const duplicateSheet =
+    Boolean(snapshot.render?.gabaritoDuplo) &&
+    isCompactTemplate(snapshot.render?.template);
+  const cardSheetSource = path.join(directory, 'gabarito-duplo.tex');
+  if (duplicateSheet) {
+    await writeFile(
+      cardSheetSource,
+      renderCardSheet({
+        ...snapshot,
+        render: { ...snapshot.render, mode: 'student' },
+      }),
+      'utf8',
+    );
+    await compileAndValidate(cardSheetSource, directory, 'gabarito-duplo');
+  }
   const dependencies = await storeRenderDependencies({
     directory,
     jobId: job.id,
@@ -543,6 +561,9 @@ export async function render(job) {
       artifact('prova.tex', 'text/plain; charset=utf-8'),
       artifact('gabarito.tex', 'text/plain; charset=utf-8'),
     ]);
+  const gabaritoDuploPdf = duplicateSheet
+    ? await artifact('gabarito-duplo.pdf', 'application/pdf')
+    : null;
   await pool.query(
     "UPDATE render_jobs SET status = 'completed', completed_at = now(), output_manifest = $2::jsonb WHERE id = $1",
     [
@@ -554,6 +575,7 @@ export async function render(job) {
         pdfCacheExpiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
         studentSource: storedStudentSource,
         answerKeySource: storedAnswerKeySource,
+        ...(gabaritoDuploPdf ? { gabaritoDuploPdf } : {}),
       }),
     ],
   );

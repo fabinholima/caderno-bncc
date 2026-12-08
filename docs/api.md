@@ -177,6 +177,7 @@ Em desenvolvimento, aponte `CONTEXT_MTXRUN_BIN` e `CONTEXT_SCRIPT` para o `mtxru
 - `GET /api/render-jobs/:id`: acompanha a composição.
 - `GET /api/render-jobs/:id/prova`: baixa a prova concluída.
 - `GET /api/render-jobs/:id/gabarito`: baixa o gabarito concluído.
+- `GET /api/render-jobs/:id/gabarito-duplo`: baixa a folha com cartão do aluno e gabarito do professor. Existe somente quando a montagem usou `gabaritoDuplo: true` em um modelo compacto; em outros casos responde 404.
 
 O corpo de `POST /api/assessments` pode incluir um cabeçalho congelado junto
 com a avaliação. O logotipo deve ser PNG ou JPEG, codificado como data URL, e

@@ -1,7 +1,19 @@
 import { basicExamV1 } from './basicexam-v1.mjs';
 import { compactCardProfile } from '../../../lib/compact-assessment.mjs';
 
-export function compactAnswerCard(profile, qrFileName) {
+// `filled` (opcional) é o rótulo correto de cada questão, na ordem 1..N: a
+// esfera correspondente é pintada (gabarito do professor). `showQr: false`
+// reserva o espaço do QR sem imprimi-lo (gabarito não é identificado por aluno).
+export function compactAnswerCard(
+  profile,
+  qrFileName,
+  {
+    filled = null,
+    title = 'QUADRO DE RESPOSTAS',
+    instruction = null,
+    showQr = true,
+  } = {},
+) {
   const { widthMm, heightMm, markerSizeMm } = profile;
   // A caixa do QR acompanha a altura do quadro (48 mm no modelo de 10 questões).
   const pad = 3;
@@ -29,10 +41,18 @@ export function compactAnswerCard(profile, qrFileName) {
       commands.push(
         `label(textext("{\\switchtobodyfont[8pt]${String(number).padStart(2, '0')}}"), (${start + pad - 9}mm,${y}mm));`,
       );
+      const chosen = filled ? filled[number - 1] : null;
       profile.labels.forEach((label, index) => {
+        const cx = start + pad + index * profile.columnSpacingMm;
         commands.push(
-          `draw fullcircle scaled ${2 * profile.radiusMm}mm shifted (${start + pad + index * profile.columnSpacingMm}mm,${y}mm) withpen pencircle scaled .65pt;`,
+          `draw fullcircle scaled ${2 * profile.radiusMm}mm shifted (${cx}mm,${y}mm) withpen pencircle scaled .65pt;`,
         );
+        if (chosen === label) {
+          commands.push(
+            `fill fullcircle scaled ${2 * profile.radiusMm}mm shifted (${cx}mm,${y}mm);`,
+          );
+          return;
+        }
         const labelShade =
           profile.labels.length === 2 ? '.45white' : '.55white';
         commands.push(
@@ -45,12 +65,17 @@ export function compactAnswerCard(profile, qrFileName) {
 ${commands.join('\n')}
 setbounds currentpicture to unitsquare xscaled ${widthMm + 2 * pad}mm yscaled ${heightMm + 2 * pad}mm;
 \\stopMPcode`;
-  const qr = qrFileName
-    ? `\\externalfigure[${qrFileName}][width=30mm,height=30mm]`
-    : '\\framed[width=30mm,height=30mm,align=middle]{\\tfx QR gerado na aplicação}';
+  const qr = !showQr
+    ? '\\hbox to 30mm{}'
+    : qrFileName
+      ? `\\externalfigure[${qrFileName}][width=30mm,height=30mm]`
+      : '\\framed[width=30mm,height=30mm,align=middle]{\\tfx QR gerado na aplicação}';
+  const legend =
+    instruction ??
+    `Preencha completamente uma opção por questão. ${profile.labels.length === 2 ? 'C = certo; E = errado.' : 'Alternativas A, B, C, D e E.'}`;
   return `\\startframedtext[width=\\textwidth,offset=3mm,rulethickness=.6pt]
-{\\switchtobodyfont[9pt]\\bf QUADRO DE RESPOSTAS}\\par
-{\\switchtobodyfont[8pt]Preencha completamente uma opção por questão. ${profile.labels.length === 2 ? 'C = certo; E = errado.' : 'Alternativas A, B, C, D e E.'}}\\par
+{\\switchtobodyfont[9pt]\\bf ${title}}\\par
+{\\switchtobodyfont[8pt]${legend}}\\par
 \\blank[2mm]
 \\dontleavehmode\\hbox to \\hsize{\\vbox to ${heightMm + 6}mm{\\vfil${qr}\\vfil}\\hfill\\hbox{${graphic}}}
 \\stopframedtext

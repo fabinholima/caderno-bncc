@@ -17,10 +17,16 @@ O gabarito do professor é separado do cartão em branco do aluno e contém as l
 
 Uma foto com dois ou mais cartões (por exemplo, a folha A4 com dois cartões de 30 questões) é recortada pelos QR válidos: cada cartão vira uma leitura separada, com o próprio aluno. Uma foto com um cartão só é lida inteira, como antes.
 
+## Gabarito duplo
+
+Na montagem, marque **Gabarito duplo (cartão e gabarito na mesma folha)** para os modelos compactos. Cada versão gera, além de `prova.pdf` e `gabarito.pdf`, um `gabarito-duplo.pdf`: uma folha A4 com duas metades separadas por linha de corte. A metade de cima é o cartão-resposta do aluno, com QR da aplicação; a de baixo é o gabarito do professor da mesma versão, com as esferas corretas pintadas e sem QR.
+
+O PDF fica disponível em `GET /api/render-jobs/:id/gabarito-duplo` e aparece na lista de versões como **Gabarito duplo** somente quando foi gerado. A opção é recusada na API para modelos que não são compactos. O gerador está em `services/renderer/card-sheet.mjs` e reutiliza o desenho do cartão compacto, então a geometria continua única.
+
 ## Verificação focada
 
 ```sh
-node --test services/renderer/compact-assessment.test.mjs services/renderer/template-registry.test.mjs services/omr/card-reading.test.mjs
+node --test services/renderer/compact-assessment.test.mjs services/renderer/card-sheet.test.mjs services/renderer/template-registry.test.mjs services/omr/card-reading.test.mjs
 .venv-omr/bin/python -m unittest services/omr/test_compact_card.py
 pnpm exec tsc --noEmit --incremental false
 pnpm build

@@ -124,6 +124,7 @@ export type AssessmentRenderContract = {
     showBnccSkills?: boolean;
     showSaebDescriptors?: boolean;
     showStudentPhoto?: boolean;
+    gabaritoDuplo?: boolean;
     includePeriodicTable?: boolean;
     includePhysicalConstants?: boolean;
   };

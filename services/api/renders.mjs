@@ -50,6 +50,9 @@ export function formatRenderJob(row) {
           gabarito: `/api/render-jobs/${row.id}/gabarito`,
           provaTex: `/api/render-jobs/${row.id}/prova.tex`,
           gabaritoTex: `/api/render-jobs/${row.id}/gabarito.tex`,
+          ...(row.output_manifest?.gabaritoDuploPdf
+            ? { gabaritoDuplo: `/api/render-jobs/${row.id}/gabarito-duplo` }
+            : {}),
         }
       : null,
   };
@@ -58,7 +61,7 @@ export function formatRenderJob(row) {
 export async function getRenderJobStatus({ institutionId, jobId }) {
   const result = await pool.query({
     text: `SELECT rj.id, rj.status, rj.error_message, rj.created_at,
-                  rj.completed_at, av.code
+                  rj.completed_at, rj.output_manifest, av.code
            FROM render_jobs rj
            JOIN assessment_versions av ON av.id = rj.assessment_version_id
            JOIN assessments a ON a.id = av.assessment_id
@@ -94,9 +97,11 @@ export async function getRenderFile({
       ? kind === 'gabarito'
         ? 'answerKeySource'
         : 'studentSource'
-      : kind === 'gabarito'
-        ? 'answerKeyPdf'
-        : 'studentPdf';
+      : kind === 'gabarito-duplo'
+        ? 'gabaritoDuploPdf'
+        : kind === 'gabarito'
+          ? 'answerKeyPdf'
+          : 'studentPdf';
   const entry = result.rows[0].output_manifest?.[key];
   try {
     const contents = await readRenderArtifact({ entry, outputRoot });

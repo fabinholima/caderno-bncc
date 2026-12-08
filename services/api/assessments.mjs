@@ -82,6 +82,8 @@ export const createAssessmentSchema = z
     showSaebDescriptors: z.boolean().default(false),
     // Foto do aluno (cadastro da turma) no cartão-resposta de cada aluno.
     showStudentPhoto: z.boolean().default(false),
+    // Gabarito duplo: cartão do aluno e gabarito do professor na mesma folha A4.
+    gabaritoDuplo: z.boolean().default(false),
     // Anexo ao fim do caderno (oferecido na montagem de provas de Química e Física).
     includePeriodicTable: z.boolean().default(false),
     includePhysicalConstants: z.boolean().default(false),
@@ -91,6 +93,13 @@ export const createAssessmentSchema = z
       .default([]),
   })
   .superRefine((value, context) => {
+    if (value.gabaritoDuplo && !isCompactTemplate(value.template))
+      context.addIssue({
+        code: 'custom',
+        path: ['gabaritoDuplo'],
+        message:
+          'O gabarito duplo está disponível somente nos modelos compactos.',
+      });
     if (isCompactTemplate(value.template) && value.paper !== 'A4')
       context.addIssue({
         code: 'custom',
@@ -400,6 +409,7 @@ export async function createAssessment({
           showBnccSkills: value.showBnccSkills,
           showSaebDescriptors: value.showSaebDescriptors,
           showStudentPhoto: value.showStudentPhoto,
+          gabaritoDuplo: value.gabaritoDuplo,
           includePeriodicTable:
             value.includePeriodicTable && scienceAppendixAllowed,
           includePhysicalConstants:

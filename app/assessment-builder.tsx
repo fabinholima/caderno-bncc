@@ -134,6 +134,7 @@ export function AssessmentBuilder({
   const [showBnccSkills, setShowBnccSkills] = useState(false);
   const [showSaebDescriptors, setShowSaebDescriptors] = useState(false);
   const [showStudentPhoto, setShowStudentPhoto] = useState(false);
+  const [gabaritoDuplo, setGabaritoDuplo] = useState(false);
   const [includePeriodicTable, setIncludePeriodicTable] = useState(false);
   const [includePhysicalConstants, setIncludePhysicalConstants] =
     useState(false);
@@ -274,6 +275,7 @@ export function AssessmentBuilder({
       showBnccSkills,
       showSaebDescriptors,
       showStudentPhoto,
+      gabaritoDuplo: gabaritoDuplo && isCompactTemplate(template),
       includePeriodicTable: includePeriodicTable && scienceAppendixAvailable,
       includePhysicalConstants:
         includePhysicalConstants && scienceAppendixAvailable,
@@ -301,6 +303,7 @@ export function AssessmentBuilder({
       showBnccSkills,
       showSaebDescriptors,
       showStudentPhoto,
+      gabaritoDuplo,
       includePeriodicTable,
       includePhysicalConstants,
       scienceAppendixAvailable,
@@ -599,6 +602,7 @@ export function AssessmentBuilder({
     setShowBnccSkills(c.showBnccSkills);
     setShowSaebDescriptors(c.showSaebDescriptors);
     setShowStudentPhoto(c.showStudentPhoto ?? false);
+    setGabaritoDuplo(Boolean(c.gabaritoDuplo));
     setIncludePeriodicTable(Boolean(c.includePeriodicTable));
     setIncludePhysicalConstants(Boolean(c.includePhysicalConstants));
     setInstructions(c.instructions);
@@ -1356,6 +1360,7 @@ export function AssessmentBuilder({
             showBnccSkills,
             showSaebDescriptors,
             showStudentPhoto,
+            gabaritoDuplo: gabaritoDuplo && isCompactTemplate(template),
             includePeriodicTable:
               includePeriodicTable && scienceAppendixAvailable,
             includePhysicalConstants:
@@ -3113,6 +3118,32 @@ export function AssessmentBuilder({
                 </span>
               </span>
             </div>
+            <div className="mt-3 flex items-start gap-3 rounded-xl border border-slate-200 p-3">
+              <input
+                id="gabarito-duplo"
+                type="checkbox"
+                disabled={!isCompactTemplate(template)}
+                checked={gabaritoDuplo && isCompactTemplate(template)}
+                onChange={(event) => {
+                  setGabaritoDuplo(event.target.checked);
+                  setGenerated(false);
+                }}
+                className="mt-0.5 size-4 accent-blue-600 disabled:opacity-50"
+              />
+              <span>
+                <label
+                  htmlFor="gabarito-duplo"
+                  className="block text-sm font-semibold"
+                >
+                  Gabarito duplo (cartão e gabarito na mesma folha)
+                </label>
+                <span className="mt-1 block text-xs text-slate-500">
+                  Gera um PDF A4 com o cartão-resposta do aluno em cima e o
+                  gabarito do professor embaixo, separados por linha de corte.
+                  Disponível nos modelos compactos (A–E e C/E).
+                </span>
+              </span>
+            </div>
             {scienceAppendixAvailable &&
               (
                 [
@@ -3394,6 +3425,21 @@ export function AssessmentBuilder({
                             <FileOutput className="size-3.5" />
                             Gabarito
                           </button>
+                          {version.downloads?.gabaritoDuplo && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadRenderFile(
+                                  `${apiUrl}${version.downloads?.gabaritoDuplo}`,
+                                  `gabarito-duplo-${version.code}.pdf`,
+                                )
+                              }
+                              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-white px-2 text-xs font-semibold text-slate-700 hover:bg-blue-50"
+                            >
+                              <FileOutput className="size-3.5" />
+                              Gabarito duplo
+                            </button>
+                          )}
                           {version.renderJobId && (
                             <>
                               <a
