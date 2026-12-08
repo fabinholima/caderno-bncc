@@ -370,7 +370,7 @@ def read_card(file_name, profile=None, qr_only=False):
 
     if qr_only:
         return {'qrPayload': payload}
-    if profile and profile.get('id') in ('compacto-10-v1', 'certo-errado-10-v1'):
+    if profile and profile.get('id') in ('compacto-10-v1', 'compacto-30-v1', 'certo-errado-10-v1'):
         return with_quality(read_compact(gray, qr_points, payload, profile), issues)
     labels = profile.get('labels', list('ABCDE')) if profile else list('ABCDE')
     # Certo/errado: a coluna da direita começa uma linha abaixo da esquerda

@@ -15,13 +15,13 @@ reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reader)
 
 
-def profile_for(template):
+def profile_for(template, questions=10):
     module = (ROOT / 'lib/compact-assessment.mjs').as_uri()
-    code = f"import {{ compactCardProfile }} from '{module}'; process.stdout.write(JSON.stringify(compactCardProfile('{template}', 10)));"
+    code = f"import {{ compactCardProfile }} from '{module}'; process.stdout.write(JSON.stringify(compactCardProfile('{template}', {questions})));"
     return json.loads(subprocess.check_output(['node', '--input-type=module', '-e', code], text=True))
 
 
-def card(profile, marked=True):
+def card(profile, marked=True, questions=10):
     image = np.full((1500, 1200, 3), 255, np.uint8)
     scale, origin = 6, (440, 320)
     payload = 'CBS1:00000000-0000-4000-8000-000000000001:0123456789abcdef0123'
@@ -33,8 +33,8 @@ def card(profile, marked=True):
         for y in [0, profile['heightMm']]:
             cx, cy = round(origin[0] + x * scale), round(origin[1] + y * scale)
             cv2.rectangle(image, (cx - half, cy - half), (cx + half, cy + half), (0, 0, 0), -1)
-    for index in range(10):
-        column, row = divmod(index, 5)
+    for index in range(questions):
+        column, row = divmod(index, profile['rowsPerColumn'])
         for option in range(len(profile['labels'])):
             center = (round(origin[0] + (profile['columnStartsMm'][column] + option * profile['columnSpacingMm']) * scale),
                       round(origin[1] + (profile['firstRowMm'] + row * profile['rowSpacingMm']) * scale))
@@ -106,6 +106,13 @@ class CompactCardReading(unittest.TestCase):
             path = str(Path(directory) / 'photo.png')
             cv2.imwrite(path, image)
             return reader.read_card(path, profile)
+
+    def test_thirty_question_card_reads_three_blocks_in_order(self):
+        profile = profile_for('compacto-30-v1', 30)
+        result = self.read(card(profile, questions=30), profile)
+        self.assertFalse(result['requiresReview'])
+        self.assertEqual([row['selectedLabels'] for row in result['answers']],
+                         [[profile['labels'][index % len(profile['labels'])]] for index in range(30)])
 
     def test_small_photo_from_phone_or_message_is_read(self):
         # Foto reduzida (~480 px de largura, como em mensagens) e leve compressão.

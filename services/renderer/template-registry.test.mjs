@@ -7,11 +7,24 @@ import {
 
 test('expõe somente metadados seguros dos layouts registrados', () => {
   const templates = listRenderTemplates();
-  assert.equal(templates.length, 6);
-  assert.deepEqual(new Set(templates.map(item => item.id)), new Set([
-    'compacto-10-v1', 'certo-errado-10-v1', 'basicexam-v1', 'certo-errado-v1', 'simulado-v1', 'caderno-duas-colunas-v1',
-  ]));
-  assert.ok(templates.every(item => item.engine === 'ConTeXt / LuaMetaTeX' && !('render' in item)));
+  assert.equal(templates.length, 7);
+  assert.deepEqual(
+    new Set(templates.map((item) => item.id)),
+    new Set([
+      'compacto-10-v1',
+      'compacto-30-v1',
+      'certo-errado-10-v1',
+      'basicexam-v1',
+      'certo-errado-v1',
+      'simulado-v1',
+      'caderno-duas-colunas-v1',
+    ]),
+  );
+  assert.ok(
+    templates.every(
+      (item) => item.engine === 'ConTeXt / LuaMetaTeX' && !('render' in item),
+    ),
+  );
 });
 
 test('não aceita nome ou caminho de layout arbitrário', () => {

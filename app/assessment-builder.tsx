@@ -1,5 +1,6 @@
 'use client';
 import {
+  compactMaxQuestions,
   isCompactTemplate,
   isJudgmentTemplate,
 } from '@/lib/compact-assessment.mjs';
@@ -794,7 +795,8 @@ export function AssessmentBuilder({
         : effectiveQuestionTypeFilter === 'essay'
           ? question.type === 'essay'
           : !['true_false', 'essay'].includes(question.type || '')) &&
-      (template !== 'compacto-10-v1' || question.type === 'single_choice'),
+      (!['compacto-10-v1', 'compacto-30-v1'].includes(template) ||
+        question.type === 'single_choice'),
   );
   const topicParts = (question: BuilderQuestion) => {
     const path = (question.knowledgeTopic || '')
@@ -1034,9 +1036,11 @@ export function AssessmentBuilder({
     if (
       isCompactTemplate(template) &&
       adding &&
-      chosen.length + 1 + siblings.length > 10
+      chosen.length + 1 + siblings.length > compactMaxQuestions(template)
     )
-      return setMessage('O modelo compacto aceita no máximo 10 questões.');
+      return setMessage(
+        `O modelo compacto aceita no máximo ${compactMaxQuestions(template)} questões.`,
+      );
     setGenerated(false);
     setSections((current) =>
       current.map((section) => {
