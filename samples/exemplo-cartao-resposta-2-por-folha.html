@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Exemplo — cartão-resposta e gabarito, dois por folha</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #d9d9d9;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #000;
+      }
+      .nota {
+        width: 210mm;
+        margin: 8mm auto;
+        font-size: 10pt;
+        color: #333;
+      }
+      .folha {
+        position: relative;
+        width: 210mm;
+        height: 297mm;
+        margin: 0 auto 8mm;
+        background: #fff;
+        overflow: hidden;
+      }
+      .cartao {
+        position: absolute;
+        left: 12mm;
+        width: 186mm;
+        height: 134mm;
+        border: 0.6pt solid #000;
+        border-radius: 2mm;
+        padding: 5mm 6mm;
+      }
+      .cartao.sup {
+        top: 10mm;
+      }
+      .cartao.inf {
+        top: 153mm;
+      }
+      .corte {
+        position: absolute;
+        left: 6mm;
+        right: 6mm;
+        top: 148.5mm;
+        border-top: 0.3mm dashed #888;
+      }
+      .corte span {
+        position: absolute;
+        right: 0;
+        top: -3mm;
+        background: #fff;
+        padding: 0 2mm;
+        font-size: 7pt;
+        color: #666;
+      }
+      h1 {
+        margin: 0;
+        font-size: 13pt;
+        letter-spacing: 0.5pt;
+      }
+      .instituicao {
+        margin: 1mm 0 0;
+        font-weight: bold;
+        font-size: 10pt;
+      }
+      .prova {
+        margin: 0.5mm 0 0;
+        font-size: 9pt;
+      }
+      .identificacao {
+        margin-top: 4mm;
+        font-size: 9pt;
+      }
+      .identificacao p {
+        margin: 0 0 2mm;
+      }
+      .linha {
+        display: inline-block;
+        width: 70mm;
+        border-bottom: 0.4pt solid #000;
+      }
+      .instrucao {
+        font-size: 8pt;
+        margin: 4mm 0 3mm;
+      }
+      .quadro-linha {
+        display: flex;
+        align-items: center;
+        gap: 3mm;
+      }
+      .qr {
+        flex: none;
+        width: 30mm;
+        height: 30mm;
+        border: 0.4pt dashed #666;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 7pt;
+        color: #555;
+        padding: 1mm;
+      }
+      .qr small {
+        font-size: 6pt;
+      }
+      .qr.versao {
+        border-style: solid;
+        color: #000;
+        gap: 1mm;
+      }
+      .qr.versao span {
+        font-size: 6pt;
+        line-height: 1.5;
+      }
+      .quadro {
+        flex: none;
+      }
+      .quadro rect {
+        fill: #000;
+      }
+      .quadro .bolha {
+        fill: #fff;
+        stroke: #000;
+        stroke-width: 0.23px;
+      }
+      .quadro .certa {
+        fill: #000;
+        stroke: #000;
+        stroke-width: 0.23px;
+      }
+      .quadro .cab {
+        font:
+          bold 2.8px Arial,
+          sans-serif;
+        text-anchor: middle;
+        dominant-baseline: central;
+        fill: #000;
+      }
+      .quadro .num {
+        font:
+          bold 2.6px Arial,
+          sans-serif;
+        text-anchor: middle;
+        dominant-baseline: central;
+        fill: #000;
+      }
+      .quadro .letra {
+        font:
+          bold 1.8px Arial,
+          sans-serif;
+        text-anchor: middle;
+        dominant-baseline: central;
+        fill: #8c8c8c;
+      }
+      .quadro .letra-certa {
+        font:
+          bold 1.8px Arial,
+          sans-serif;
+        text-anchor: middle;
+        dominant-baseline: central;
+        fill: #fff;
+      }
+      @media print {
+        body {
+          background: #fff;
+        }
+        .nota {
+          display: none;
+        }
+        .folha {
+          margin: 0;
+          page-break-after: always;
+        }
+        .folha:last-child {
+          page-break-after: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <p class="nota">
+      Exemplo para revisão: duas folhas A4 em escala 100% (sem ajustar à
+      página). Folha 1 = cartões dos alunos (em branco). Folha 2 = gabarito do
+      professor das versões 1 e 2, com as esferas corretas preenchidas. Os QR
+      são placeholders; na aplicação real cada cartão recebe o QR da aplicação
+      do aluno.
+    </p>
+    <div class="folha">
+      <section class="cartao sup">
+        <header>
+          <h1>CARTÃO-RESPOSTA</h1>
+          <p class="instituicao">Escola Exemplo Municipal</p>
+          <p class="prova">Ciências · 9º ano · Versão 1 · 10 questões</p>
+        </header>
+        <div class="identificacao">
+          <p>Aluno(a): <strong>ALUNO EXEMPLO 01</strong></p>
+          <p>Assinatura: <span class="linha"></span></p>
+        </div>
+        <p class="instrucao">
+          Preencha completamente uma opção por questão. Alternativas A, B, C, D
+          e E.
+        </p>
+        <div class="quadro-linha">
+          <div class="qr">QR da aplicação<small>30 × 30 mm</small></div>
+          <svg
+            class="quadro"
+            xmlns="http://www.w3.org/2000/svg"
+            width="118mm"
+            height="48mm"
+            viewBox="0 0 118 48"
+          >
+            <rect x="1.8" y="43.8" width="2.4" height="2.4" />
+            <rect x="1.8" y="1.8" width="2.4" height="2.4" />
+            <rect x="113.8" y="43.8" width="2.4" height="2.4" />
+            <rect x="113.8" y="1.8" width="2.4" height="2.4" />
+            <text class="cab" x="10" y="8">Q.</text>
+            <text class="cab" x="19" y="8">A</text>
+            <text class="cab" x="26" y="8">B</text>
+            <text class="cab" x="33" y="8">C</text>
+            <text class="cab" x="40" y="8">D</text>
+            <text class="cab" x="47" y="8">E</text>
+            <text class="num" x="10" y="15">01</text>
+            <circle class="bolha" cx="19" cy="15" r="1.9" />
+            <text class="letra" x="19" y="15">A</text>
+            <circle class="bolha" cx="26" cy="15" r="1.9" />
+            <text class="letra" x="26" y="15">B</text>
+            <circle class="bolha" cx="33" cy="15" r="1.9" />
+            <text class="letra" x="33" y="15">C</text>
+            <circle class="bolha" cx="40" cy="15" r="1.9" />
+            <text class="letra" x="40" y="15">D</text>
+            <circle class="bolha" cx="47" cy="15" r="1.9" />
+            <text class="letra" x="47" y="15">E</text>
+            <text class="num" x="10" y="21">02</text>
+            <circle class="bolha" cx="19" cy="21" r="1.9" />
+            <text class="letra" x="19" y="21">A</text>
+            <circle class="bolha" cx="26" cy="21" r="1.9" />
+            <text class="letra" x="26" y="21">B</text>
+            <circle class="bolha" cx="33" cy="21" r="1.9" />
+            <text class="letra" x="33" y="21">C</text>
+            <circle class="bolha" cx="40" cy="21" r="1.9" />
+            <text class="letra" x="40" y="21">D</text>
+            <circle class="bolha" cx="47" cy="21" r="1.9" />
+            <text class="letra" x="47" y="21">E</text>
+            <text class="num" x="10" y="27">03</text>
+            <circle class="bolha" cx="19" cy="27" r="1.9" />
+            <text class="letra" x="19" y="27">A</text>
+            <circle class="bolha" cx="26" cy="27" r="1.9" />
+            <text class="letra" x="26" y="27">B</text>
+            <circle class="bolha" cx="33" cy="27" r="1.9" />
+            <text class="letra" x="33" y="27">C</text>
+            <circle class="bolha" cx="40" cy="27" r="1.9" />
+            <text class="letra" x="40" y="27">D</text>
+            <circle class="bolha" cx="47" cy="27" r="1.9" />
+            <text class="letra" x="47" y="27">E</text>
+            <text class="num" x="10" y="33">04</text>
+            <circle class="bolha" cx="19" cy="33" r="1.9" />
+            <text class="letra" x="19" y="33">A</text>
+            <circle class="bolha" cx="26" cy="33" r="1.9" />
+            <text class="letra" x="26" y="33">B</text>
+            <circle class="bolha" cx="33" cy="33" r="1.9" />
+            <text class="letra" x="33" y="33">C</text>
+            <circle class="bolha" cx="40" cy="33" r="1.9" />
+            <text class="letra" x="40" y="33">D</text>
+            <circle class="bolha" cx="47" cy="33" r="1.9" />
+            <text class="letra" x="47" y="33">E</text>
+            <text class="num" x="10" y="39">05</text>
+            <circle class="bolha" cx="19" cy="39" r="1.9" />
+            <text class="letra" x="19" y="39">A</text>
+            <circle class="bolha" cx="26" cy="39" r="1.9" />
+            <text class="letra" x="26" y="39">B</text>
+            <circle class="bolha" cx="33" cy="39" r="1.9" />
+            <text class="letra" x="33" y="39">C</text>
+            <circle class="bolha" cx="40" cy="39" r="1.9" />
+            <text class="letra" x="40" y="39">D</text>
+            <circle class="bolha" cx="47" cy="39" r="1.9" />
+            <text class="letra" x="47" y="39">E</text>
+            <text class="cab" x="66" y="8">Q.</text>
+            <text class="cab" x="75" y="8">A</text>
+            <text class="cab" x="82" y="8">B</text>
+            <text class="cab" x="89" y="8">C</text>
+            <text class="cab" x="96" y="8">D</text>
+            <text class="cab" x="103" y="8">E</text>
+            <text class="num" x="66" y="15">06</text>
+            <circle class="bolha" cx="75" cy="15" r="1.9" />
+            <text class="letra" x="75" y="15">A</text>
+            <circle class="bolha" cx="82" cy="15" r="1.9" />
+            <text class="letra" x="82" y="15">B</text>
+            <circle class="bolha" cx="89" cy="15" r="1.9" />
+            <text class="letra" x="89" y="15">C</text>
+            <circle class="bolha" cx="96" cy="15" r="1.9" />
+            <text class="letra" x="96" y="15">D</text>
+            <circle class="bolha" cx="103" cy="15" r="1.9" />
+            <text class="letra" x="103" y="15">E</text>
+            <text class="num" x="66" y="21">07</text>
+            <circle class="bolha" cx="75" cy="21" r="1.9" />
+            <text class="letra" x="75" y="21">A</text>
+            <circle class="bolha" cx="82" cy="21" r="1.9" />
+            <text class="letra" x="82" y="21">B</text>
+            <circle class="bolha" cx="89" cy="21" r="1.9" />
+            <text class="letra" x="89" y="21">C</text>
+            <circle class="bolha" cx="96" cy="21" r="1.9" />
+            <text class="letra" x="96" y="21">D</text>
+            <circle class="bolha" cx="103" cy="21" r="1.9" />
+            <text class="letra" x="103" y="21">E</text>
+            <text class="num" x="66" y="27">08</text>
+            <circle class="bolha" cx="75" cy="27" r="1.9" />
+            <text class="letra" x="75" y="27">A</text>
+            <circle class="bolha" cx="82" cy="27" r="1.9" />
+            <text class="letra" x="82" y="27">B</text>
+            <circle class="bolha" cx="89" cy="27" r="1.9" />
+            <text class="letra" x="89" y="27">C</text>
+            <circle class="bolha" cx="96" cy="27" r="1.9" />
+            <text class="letra" x="96" y="27">D</text>
+            <circle class="bolha" cx="103" cy="27" r="1.9" />
+            <text class="letra" x="103" y="27">E</text>
+            <text class="num" x="66" y="33">09</text>
+            <circle class="bolha" cx="75" cy="33" r="1.9" />
+            <text class="letra" x="75" y="33">A</text>
+            <circle class="bolha" cx="82" cy="33" r="1.9" />
+            <text class="letra" x="82" y="33">B</text>
+            <circle class="bolha" cx="89" cy="33" r="1.9" />
+            <text class="letra" x="89" y="33">C</text>
+            <circle class="bolha" cx="96" cy="33" r="1.9" />
+            <text class="letra" x="96" y="33">D</text>
+            <circle class="bolha" cx="103" cy="33" r="1.9" />
+            <text class="letra" x="103" y="33">E</text>
+            <text class="num" x="66" y="39">10</text>
+            <circle class="bolha" cx="75" cy="39" r="1.9" />
+            <text class="letra" x="75" y="39">A</text>
+            <circle class="bolha" cx="82" cy="39" r="1.9" />
+            <text class="letra" x="82" y="39">B</text>
+            <circle class="bolha" cx="89" cy="39" r="1.9" />
+            <text class="letra" x="89" y="39">C</text>
+            <circle class="bolha" cx="96" cy="39" r="1.9" />
+            <text class="letra" x="96" y="39">D</text>
+            <circle class="bolha" cx="103" cy="39" r="1.9" />
+            <text class="letra" x="103" y="39">E</text>
+          </svg>
+        </div>
+      </section>
+      <section class="cartao inf">
+        <header>
+          <h1>CARTÃO-RESPOSTA</h1>
+          <p class="instituicao">Escola Exemplo Municipal</p>
+          <p class="prova">Ciências · 9º ano · Versão 1 · 10 questões</p>
+        </header>
+        <div class="identificacao">
+          <p>Aluno(a): <strong>ALUNO EXEMPLO 02</strong></p>
+          <p>Assinatura: <span class="linha"></span></p>
+        </div>
+        <p class="instrucao">
+          Preencha completamente uma opção por questão. Alternativas A, B, C, D
+          e E.
+        </p>
+        <div class="quadro-linha">
+          <div class="qr">QR da aplicação<small>30 × 30 mm</small></div>
+          <svg
+            class="quadro"
+            xmlns="http://www.w3.org/2000/svg"
+            width="118mm"
+            height="48mm"
+            viewBox="0 0 118 48"
+          >
+            <rect x="1.8" y="43.8" width="2.4" height="2.4" />
+            <rect x="1.8" y="1.8" width="2.4" height="2.4" />
+            <rect x="113.8" y="43.8" width="2.4" height="2.4" />
+            <rect x="113.8" y="1.8" width="2.4" height="2.4" />
+            <text class="cab" x="10" y="8">Q.</text>
+            <text class="cab" x="19" y="8">A</text>
+            <text class="cab" x="26" y="8">B</text>
+            <text class="cab" x="33" y="8">C</text>
+            <text class="cab" x="40" y="8">D</text>
+            <text class="cab" x="47" y="8">E</text>
+            <text class="num" x="10" y="15">01</text>
+            <circle class="bolha" cx="19" cy="15" r="1.9" />
+            <text class="letra" x="19" y="15">A</text>
+            <circle class="bolha" cx="26" cy="15" r="1.9" />
+            <text class="letra" x="26" y="15">B</text>
+            <circle class="bolha" cx="33" cy="15" r="1.9" />
+            <text class="letra" x="33" y="15">C</text>
+            <circle class="bolha" cx="40" cy="15" r="1.9" />
+            <text class="letra" x="40" y="15">D</text>
+            <circle class="bolha" cx="47" cy="15" r="1.9" />
+            <text class="letra" x="47" y="15">E</text>
+            <text class="num" x="10" y="21">02</text>
+            <circle class="bolha" cx="19" cy="21" r="1.9" />
+            <text class="letra" x="19" y="21">A</text>
+            <circle class="bolha" cx="26" cy="21" r="1.9" />
+            <text class="letra" x="26" y="21">B</text>
+            <circle class="bolha" cx="33" cy="21" r="1.9" />
+            <text class="letra" x="33" y="21">C</text>
+            <circle class="bolha" cx="40" cy="21" r="1.9" />
+            <text class="letra" x="40" y="21">D</text>
+            <circle class="bolha" cx="47" cy="21" r="1.9" />
+            <text class="letra" x="47" y="21">E</text>
+            <text class="num" x="10" y="27">03</text>
+            <circle class="bolha" cx="19" cy="27" r="1.9" />
+            <text class="letra" x="19" y="27">A</text>
+            <circle class="bolha" cx="26" cy="27" r="1.9" />
+            <text class="letra" x="26" y="27">B</text>
+            <circle class="bolha" cx="33" cy="27" r="1.9" />
+            <text class="letra" x="33" y="27">C</text>
+            <circle class="bolha" cx="40" cy="27" r="1.9" />
+            <text class="letra" x="40" y="27">D</text>
+            <circle class="bolha" cx="47" cy="27" r="1.9" />
+            <text class="letra" x="47" y="27">E</text>
+            <text class="num" x="10" y="33">04</text>
+            <circle class="bolha" cx="19" cy="33" r="1.9" />
+            <text class="letra" x="19" y="33">A</text>
+            <circle class="bolha" cx="26" cy="33" r="1.9" />
+            <text class="letra" x="26" y="33">B</text>
+            <circle class="bolha" cx="33" cy="33" r="1.9" />
+            <text class="letra" x="33" y="33">C</text>
+            <circle class="bolha" cx="40" cy="33" r="1.9" />
+            <text class="letra" x="40" y="33">D</text>
+            <circle class="bolha" cx="47" cy="33" r="1.9" />
+            <text class="letra" x="47" y="33">E</text>
+            <text class="num" x="10" y="39">05</text>
+            <circle class="bolha" cx="19" cy="39" r="1.9" />
+            <text class="letra" x="19" y="39">A</text>
+            <circle class="bolha" cx="26" cy="39" r="1.9" />
+            <text class="letra" x="26" y="39">B</text>
+            <circle class="bolha" cx="33" cy="39" r="1.9" />
+            <text class="letra" x="33" y="39">C</text>
+            <circle class="bolha" cx="40" cy="39" r="1.9" />
+            <text class="letra" x="40" y="39">D</text>
+            <circle class="bolha" cx="47" cy="39" r="1.9" />
+            <text class="letra" x="47" y="39">E</text>
+            <text class="cab" x="66" y="8">Q.</text>
+            <text class="cab" x="75" y="8">A</text>
+            <text class="cab" x="82" y="8">B</text>
+            <text class="cab" x="89" y="8">C</text>
+            <text class="cab" x="96" y="8">D</text>
+            <text class="cab" x="103" y="8">E</text>
+            <text class="num" x="66" y="15">06</text>
+            <circle class="bolha" cx="75" cy="15" r="1.9" />
+            <text class="letra" x="75" y="15">A</text>
+            <circle class="bolha" cx="82" cy="15" r="1.9" />
+            <text class="letra" x="82" y="15">B</text>
+            <circle class="bolha" cx="89" cy="15" r="1.9" />
+            <text class="letra" x="89" y="15">C</text>
+            <circle class="bolha" cx="96" cy="15" r="1.9" />
+            <text class="letra" x="96" y="15">D</text>
+            <circle class="bolha" cx="103" cy="15" r="1.9" />
+            <text class="letra" x="103" y="15">E</text>
+            <text class="num" x="66" y="21">07</text>
+            <circle class="bolha" cx="75" cy="21" r="1.9" />
+            <text class="letra" x="75" y="21">A</text>
+            <circle class="bolha" cx="82" cy="21" r="1.9" />
+            <text class="letra" x="82" y="21">B</text>
+            <circle class="bolha" cx="89" cy="21" r="1.9" />
+            <text class="letra" x="89" y="21">C</text>
+            <circle class="bolha" cx="96" cy="21" r="1.9" />
+            <text class="letra" x="96" y="21">D</text>
+            <circle class="bolha" cx="103" cy="21" r="1.9" />
+            <text class="letra" x="103" y="21">E</text>
+            <text class="num" x="66" y="27">08</text>
+            <circle class="bolha" cx="75" cy="27" r="1.9" />
+            <text class="letra" x="75" y="27">A</text>
+            <circle class="bolha" cx="82" cy="27" r="1.9" />
+            <text class="letra" x="82" y="27">B</text>
+            <circle class="bolha" cx="89" cy="27" r="1.9" />
+            <text class="letra" x="89" y="27">C</text>
+            <circle class="bolha" cx="96" cy="27" r="1.9" />
+            <text class="letra" x="96" y="27">D</text>
+            <circle class="bolha" cx="103" cy="27" r="1.9" />
+            <text class="letra" x="103" y="27">E</text>
+            <text class="num" x="66" y="33">09</text>
+            <circle class="bolha" cx="75" cy="33" r="1.9" />
+            <text class="letra" x="75" y="33">A</text>
+            <circle class="bolha" cx="82" cy="33" r="1.9" />
+            <text class="letra" x="82" y="33">B</text>
+            <circle class="bolha" cx="89" cy="33" r="1.9" />
+            <text class="letra" x="89" y="33">C</text>
+            <circle class="bolha" cx="96" cy="33" r="1.9" />
+            <text class="letra" x="96" y="33">D</text>
+            <circle class="bolha" cx="103" cy="33" r="1.9" />
+            <text class="letra" x="103" y="33">E</text>
+            <text class="num" x="66" y="39">10</text>
+            <circle class="bolha" cx="75" cy="39" r="1.9" />
+            <text class="letra" x="75" y="39">A</text>
+            <circle class="bolha" cx="82" cy="39" r="1.9" />
+            <text class="letra" x="82" y="39">B</text>
+            <circle class="bolha" cx="89" cy="39" r="1.9" />
+            <text class="letra" x="89" y="39">C</text>
+            <circle class="bolha" cx="96" cy="39" r="1.9" />
+            <text class="letra" x="96" y="39">D</text>
+            <circle class="bolha" cx="103" cy="39" r="1.9" />
+            <text class="letra" x="103" y="39">E</text>
+          </svg>
+        </div>
+      </section>
+      <div class="corte"><span>linha de corte</span></div>
+    </div>
+    <div class="folha">
+      <section class="cartao sup">
+        <header>
+          <h1>GABARITO DO PROFESSOR</h1>
+          <p class="instituicao">Escola Exemplo Municipal</p>
+          <p class="prova">Ciências · 9º ano · Versão 1 · 10 questões</p>
+        </header>
+        <div class="identificacao">
+          <p>Turma: 9º A · Professor(a): Exemplo</p>
+        </div>
+        <p class="instrucao">
+          Círculos preenchidos indicam a alternativa correta de cada questão.
+        </p>
+        <div class="quadro-linha">
+          <div class="qr versao">
+            <strong>Versão 1</strong><span>01-B 02-D 03-A 04-C 05-E</span
+            ><span>11-B 12-D 13-A 14-C 15-E</span>
+          </div>
+          <svg
+            class="quadro"
+            xmlns="http://www.w3.org/2000/svg"
+            width="118mm"
+            height="48mm"
+            viewBox="0 0 118 48"
+          >
+            <rect x="1.8" y="43.8" width="2.4" height="2.4" />
+            <rect x="1.8" y="1.8" width="2.4" height="2.4" />
+            <rect x="113.8" y="43.8" width="2.4" height="2.4" />
+            <rect x="113.8" y="1.8" width="2.4" height="2.4" />
+            <text class="cab" x="10" y="8">Q.</text>
+            <text class="cab" x="19" y="8">A</text>
+            <text class="cab" x="26" y="8">B</text>
+            <text class="cab" x="33" y="8">C</text>
+            <text class="cab" x="40" y="8">D</text>
+            <text class="cab" x="47" y="8">E</text>
+            <text class="num" x="10" y="15">01</text>
+            <circle class="bolha" cx="19" cy="15" r="1.9" />
+            <text class="letra" x="19" y="15">A</text>
+            <circle class="certa" cx="26" cy="15" r="1.9" />
+            <text class="letra-certa" x="26" y="15">B</text>
+            <circle class="bolha" cx="33" cy="15" r="1.9" />
+            <text class="letra" x="33" y="15">C</text>
+            <circle class="bolha" cx="40" cy="15" r="1.9" />
+            <text class="letra" x="40" y="15">D</text>
+            <circle class="bolha" cx="47" cy="15" r="1.9" />
+            <text class="letra" x="47" y="15">E</text>
+            <text class="num" x="10" y="21">02</text>
+            <circle class="bolha" cx="19" cy="21" r="1.9" />
+            <text class="letra" x="19" y="21">A</text>
+            <circle class="bolha" cx="26" cy="21" r="1.9" />
+            <text class="letra" x="26" y="21">B</text>
+            <circle class="bolha" cx="33" cy="21" r="1.9" />
+            <text class="letra" x="33" y="21">C</text>
+            <circle class="certa" cx="40" cy="21" r="1.9" />
+            <text class="letra-certa" x="40" y="21">D</text>
+            <circle class="bolha" cx="47" cy="21" r="1.9" />
+            <text class="letra" x="47" y="21">E</text>
+            <text class="num" x="10" y="27">03</text>
+            <circle class="certa" cx="19" cy="27" r="1.9" />
+            <text class="letra-certa" x="19" y="27">A</text>
+            <circle class="bolha" cx="26" cy="27" r="1.9" />
+            <text class="letra" x="26" y="27">B</text>
+            <circle class="bolha" cx="33" cy="27" r="1.9" />
+            <text class="letra" x="33" y="27">C</text>
+            <circle class="bolha" cx="40" cy="27" r="1.9" />
+            <text class="letra" x="40" y="27">D</text>
+            <circle class="bolha" cx="47" cy="27" r="1.9" />
+            <text class="letra" x="47" y="27">E</text>
+            <text class="num" x="10" y="33">04</text>
+            <circle class="bolha" cx="19" cy="33" r="1.9" />
+            <text class="letra" x="19" y="33">A</text>
+            <circle class="bolha" cx="26" cy="33" r="1.9" />
+            <text class="letra" x="26" y="33">B</text>
+            <circle class="certa" cx="33" cy="33" r="1.9" />
+            <text class="letra-certa" x="33" y="33">C</text>
+            <circle class="bolha" cx="40" cy="33" r="1.9" />
+            <text class="letra" x="40" y="33">D</text>
+            <circle class="bolha" cx="47" cy="33" r="1.9" />
+            <text class="letra" x="47" y="33">E</text>
+            <text class="num" x="10" y="39">05</text>
+            <circle class="bolha" cx="19" cy="39" r="1.9" />
+            <text class="letra" x="19" y="39">A</text>
+            <circle class="bolha" cx="26" cy="39" r="1.9" />
+            <text class="letra" x="26" y="39">B</text>
+            <circle class="bolha" cx="33" cy="39" r="1.9" />
+            <text class="letra" x="33" y="39">C</text>
+            <circle class="bolha" cx="40" cy="39" r="1.9" />
+            <text class="letra" x="40" y="39">D</text>
+            <circle class="certa" cx="47" cy="39" r="1.9" />
+            <text class="letra-certa" x="47" y="39">E</text>
+            <text class="cab" x="66" y="8">Q.</text>
+            <text class="cab" x="75" y="8">A</text>
+            <text class="cab" x="82" y="8">B</text>
+            <text class="cab" x="89" y="8">C</text>
+            <text class="cab" x="96" y="8">D</text>
+            <text class="cab" x="103" y="8">E</text>
+            <text class="num" x="66" y="15">06</text>
+            <circle class="bolha" cx="75" cy="15" r="1.9" />
+            <text class="letra" x="75" y="15">A</text>
+            <circle class="certa" cx="82" cy="15" r="1.9" />
+            <text class="letra-certa" x="82" y="15">B</text>
+            <circle class="bolha" cx="89" cy="15" r="1.9" />
+            <text class="letra" x="89" y="15">C</text>
+            <circle class="bolha" cx="96" cy="15" r="1.9" />
+            <text class="letra" x="96" y="15">D</text>
+            <circle class="bolha" cx="103" cy="15" r="1.9" />
+            <text class="letra" x="103" y="15">E</text>
+            <text class="num" x="66" y="21">07</text>
+            <circle class="bolha" cx="75" cy="21" r="1.9" />
+            <text class="letra" x="75" y="21">A</text>
+            <circle class="bolha" cx="82" cy="21" r="1.9" />
+            <text class="letra" x="82" y="21">B</text>
+            <circle class="bolha" cx="89" cy="21" r="1.9" />
+            <text class="letra" x="89" y="21">C</text>
+            <circle class="certa" cx="96" cy="21" r="1.9" />
+            <text class="letra-certa" x="96" y="21">D</text>
+            <circle class="bolha" cx="103" cy="21" r="1.9" />
+            <text class="letra" x="103" y="21">E</text>
+            <text class="num" x="66" y="27">08</text>
+            <circle class="certa" cx="75" cy="27" r="1.9" />
+            <text class="letra-certa" x="75" y="27">A</text>
+            <circle class="bolha" cx="82" cy="27" r="1.9" />
+            <text class="letra" x="82" y="27">B</text>
+            <circle class="bolha" cx="89" cy="27" r="1.9" />
+            <text class="letra" x="89" y="27">C</text>
+            <circle class="bolha" cx="96" cy="27" r="1.9" />
+            <text class="letra" x="96" y="27">D</text>
+            <circle class="bolha" cx="103" cy="27" r="1.9" />
+            <text class="letra" x="103" y="27">E</text>
+            <text class="num" x="66" y="33">09</text>
+            <circle class="bolha" cx="75" cy="33" r="1.9" />
+            <text class="letra" x="75" y="33">A</text>
+            <circle class="bolha" cx="82" cy="33" r="1.9" />
+            <text class="letra" x="82" y="33">B</text>
+            <circle class="certa" cx="89" cy="33" r="1.9" />
+            <text class="letra-certa" x="89" y="33">C</text>
+            <circle class="bolha" cx="96" cy="33" r="1.9" />
+            <text class="letra" x="96" y="33">D</text>
+            <circle class="bolha" cx="103" cy="33" r="1.9" />
+            <text class="letra" x="103" y="33">E</text>
+            <text class="num" x="66" y="39">10</text>
+            <circle class="bolha" cx="75" cy="39" r="1.9" />
+            <text class="letra" x="75" y="39">A</text>
+            <circle class="bolha" cx="82" cy="39" r="1.9" />
+            <text class="letra" x="82" y="39">B</text>
+            <circle class="bolha" cx="89" cy="39" r="1.9" />
+            <text class="letra" x="89" y="39">C</text>
+            <circle class="bolha" cx="96" cy="39" r="1.9" />
+            <text class="letra" x="96" y="39">D</text>
+            <circle class="certa" cx="103" cy="39" r="1.9" />
+            <text class="letra-certa" x="103" y="39">E</text>
+          </svg>
+        </div>
+      </section>
+      <section class="cartao inf">
+        <header>
+          <h1>GABARITO DO PROFESSOR</h1>
+          <p class="instituicao">Escola Exemplo Municipal</p>
+          <p class="prova">Ciências · 9º ano · Versão 2 · 10 questões</p>
+        </header>
+        <div class="identificacao">
+          <p>Turma: 9º A · Professor(a): Exemplo</p>
+        </div>
+        <p class="instrucao">
+          Círculos preenchidos indicam a alternativa correta de cada questão.
+        </p>
+        <div class="quadro-linha">
+          <div class="qr versao">
+            <strong>Versão 2</strong><span>01-A 02-C 03-E 04-B 05-D</span
+            ><span>11-E 12-A 13-C 14-B 15-D</span>
+          </div>
+          <svg
+            class="quadro"
+            xmlns="http://www.w3.org/2000/svg"
+            width="118mm"
+            height="48mm"
+            viewBox="0 0 118 48"
+          >
+            <rect x="1.8" y="43.8" width="2.4" height="2.4" />
+            <rect x="1.8" y="1.8" width="2.4" height="2.4" />
+            <rect x="113.8" y="43.8" width="2.4" height="2.4" />
+            <rect x="113.8" y="1.8" width="2.4" height="2.4" />
+            <text class="cab" x="10" y="8">Q.</text>
+            <text class="cab" x="19" y="8">A</text>
+            <text class="cab" x="26" y="8">B</text>
+            <text class="cab" x="33" y="8">C</text>
+            <text class="cab" x="40" y="8">D</text>
+            <text class="cab" x="47" y="8">E</text>
+            <text class="num" x="10" y="15">01</text>
+            <circle class="certa" cx="19" cy="15" r="1.9" />
+            <text class="letra-certa" x="19" y="15">A</text>
+            <circle class="bolha" cx="26" cy="15" r="1.9" />
+            <text class="letra" x="26" y="15">B</text>
+            <circle class="bolha" cx="33" cy="15" r="1.9" />
+            <text class="letra" x="33" y="15">C</text>
+            <circle class="bolha" cx="40" cy="15" r="1.9" />
+            <text class="letra" x="40" y="15">D</text>
+            <circle class="bolha" cx="47" cy="15" r="1.9" />
+            <text class="letra" x="47" y="15">E</text>
+            <text class="num" x="10" y="21">02</text>
+            <circle class="bolha" cx="19" cy="21" r="1.9" />
+            <text class="letra" x="19" y="21">A</text>
+            <circle class="bolha" cx="26" cy="21" r="1.9" />
+            <text class="letra" x="26" y="21">B</text>
+            <circle class="certa" cx="33" cy="21" r="1.9" />
+            <text class="letra-certa" x="33" y="21">C</text>
+            <circle class="bolha" cx="40" cy="21" r="1.9" />
+            <text class="letra" x="40" y="21">D</text>
+            <circle class="bolha" cx="47" cy="21" r="1.9" />
+            <text class="letra" x="47" y="21">E</text>
+            <text class="num" x="10" y="27">03</text>
+            <circle class="bolha" cx="19" cy="27" r="1.9" />
+            <text class="letra" x="19" y="27">A</text>
+            <circle class="bolha" cx="26" cy="27" r="1.9" />
+            <text class="letra" x="26" y="27">B</text>
+            <circle class="bolha" cx="33" cy="27" r="1.9" />
+            <text class="letra" x="33" y="27">C</text>
+            <circle class="bolha" cx="40" cy="27" r="1.9" />
+            <text class="letra" x="40" y="27">D</text>
+            <circle class="certa" cx="47" cy="27" r="1.9" />
+            <text class="letra-certa" x="47" y="27">E</text>
+            <text class="num" x="10" y="33">04</text>
+            <circle class="bolha" cx="19" cy="33" r="1.9" />
+            <text class="letra" x="19" y="33">A</text>
+            <circle class="certa" cx="26" cy="33" r="1.9" />
+            <text class="letra-certa" x="26" y="33">B</text>
+            <circle class="bolha" cx="33" cy="33" r="1.9" />
+            <text class="letra" x="33" y="33">C</text>
+            <circle class="bolha" cx="40" cy="33" r="1.9" />
+            <text class="letra" x="40" y="33">D</text>
+            <circle class="bolha" cx="47" cy="33" r="1.9" />
+            <text class="letra" x="47" y="33">E</text>
+            <text class="num" x="10" y="39">05</text>
+            <circle class="bolha" cx="19" cy="39" r="1.9" />
+            <text class="letra" x="19" y="39">A</text>
+            <circle class="bolha" cx="26" cy="39" r="1.9" />
+            <text class="letra" x="26" y="39">B</text>
+            <circle class="bolha" cx="33" cy="39" r="1.9" />
+            <text class="letra" x="33" y="39">C</text>
+            <circle class="certa" cx="40" cy="39" r="1.9" />
+            <text class="letra-certa" x="40" y="39">D</text>
+            <circle class="bolha" cx="47" cy="39" r="1.9" />
+            <text class="letra" x="47" y="39">E</text>
+            <text class="cab" x="66" y="8">Q.</text>
+            <text class="cab" x="75" y="8">A</text>
+            <text class="cab" x="82" y="8">B</text>
+            <text class="cab" x="89" y="8">C</text>
+            <text class="cab" x="96" y="8">D</text>
+            <text class="cab" x="103" y="8">E</text>
+            <text class="num" x="66" y="15">06</text>
+            <circle class="bolha" cx="75" cy="15" r="1.9" />
+            <text class="letra" x="75" y="15">A</text>
+            <circle class="bolha" cx="82" cy="15" r="1.9" />
+            <text class="letra" x="82" y="15">B</text>
+            <circle class="bolha" cx="89" cy="15" r="1.9" />
+            <text class="letra" x="89" y="15">C</text>
+            <circle class="bolha" cx="96" cy="15" r="1.9" />
+            <text class="letra" x="96" y="15">D</text>
+            <circle class="certa" cx="103" cy="15" r="1.9" />
+            <text class="letra-certa" x="103" y="15">E</text>
+            <text class="num" x="66" y="21">07</text>
+            <circle class="certa" cx="75" cy="21" r="1.9" />
+            <text class="letra-certa" x="75" y="21">A</text>
+            <circle class="bolha" cx="82" cy="21" r="1.9" />
+            <text class="letra" x="82" y="21">B</text>
+            <circle class="bolha" cx="89" cy="21" r="1.9" />
+            <text class="letra" x="89" y="21">C</text>
+            <circle class="bolha" cx="96" cy="21" r="1.9" />
+            <text class="letra" x="96" y="21">D</text>
+            <circle class="bolha" cx="103" cy="21" r="1.9" />
+            <text class="letra" x="103" y="21">E</text>
+            <text class="num" x="66" y="27">08</text>
+            <circle class="bolha" cx="75" cy="27" r="1.9" />
+            <text class="letra" x="75" y="27">A</text>
+            <circle class="bolha" cx="82" cy="27" r="1.9" />
+            <text class="letra" x="82" y="27">B</text>
+            <circle class="certa" cx="89" cy="27" r="1.9" />
+            <text class="letra-certa" x="89" y="27">C</text>
+            <circle class="bolha" cx="96" cy="27" r="1.9" />
+            <text class="letra" x="96" y="27">D</text>
+            <circle class="bolha" cx="103" cy="27" r="1.9" />
+            <text class="letra" x="103" y="27">E</text>
+            <text class="num" x="66" y="33">09</text>
+            <circle class="bolha" cx="75" cy="33" r="1.9" />
+            <text class="letra" x="75" y="33">A</text>
+            <circle class="certa" cx="82" cy="33" r="1.9" />
+            <text class="letra-certa" x="82" y="33">B</text>
+            <circle class="bolha" cx="89" cy="33" r="1.9" />
+            <text class="letra" x="89" y="33">C</text>
+            <circle class="bolha" cx="96" cy="33" r="1.9" />
+            <text class="letra" x="96" y="33">D</text>
+            <circle class="bolha" cx="103" cy="33" r="1.9" />
+            <text class="letra" x="103" y="33">E</text>
+            <text class="num" x="66" y="39">10</text>
+            <circle class="bolha" cx="75" cy="39" r="1.9" />
+            <text class="letra" x="75" y="39">A</text>
+            <circle class="bolha" cx="82" cy="39" r="1.9" />
+            <text class="letra" x="82" y="39">B</text>
+            <circle class="bolha" cx="89" cy="39" r="1.9" />
+            <text class="letra" x="89" y="39">C</text>
+            <circle class="certa" cx="96" cy="39" r="1.9" />
+            <text class="letra-certa" x="96" y="39">D</text>
+            <circle class="bolha" cx="103" cy="39" r="1.9" />
+            <text class="letra" x="103" y="39">E</text>
+          </svg>
+        </div>
+      </section>
+      <div class="corte"><span>linha de corte</span></div>
+    </div>
+  </body>
+</html>
