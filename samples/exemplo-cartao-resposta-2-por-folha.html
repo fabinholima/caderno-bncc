@@ -139,6 +139,49 @@
         stroke: #000;
         stroke-width: 0.23px;
       }
+      .quadro .marcada {
+        fill: #000;
+        stroke: #000;
+        stroke-width: 0.23px;
+      }
+      .como-preencher {
+        margin-top: 5mm;
+        border-top: 0.3pt solid #000;
+        padding-top: 2mm;
+        font-size: 7.5pt;
+      }
+      .como-preencher svg {
+        display: block;
+        margin-top: 1.5mm;
+        overflow: visible;
+      }
+      .como-preencher .bolha {
+        fill: #fff;
+        stroke: #000;
+        stroke-width: 0.23px;
+      }
+      .como-preencher .marcada {
+        fill: #000;
+        stroke: #000;
+        stroke-width: 0.23px;
+      }
+      .como-preencher .erro {
+        fill: none;
+        stroke: #000;
+        stroke-width: 0.35px;
+      }
+      .como-preencher .rasura {
+        fill: none;
+        stroke: #555;
+        stroke-width: 0.25px;
+      }
+      .como-preencher .legenda-txt {
+        font:
+          2.4px Arial,
+          sans-serif;
+        fill: #000;
+        dominant-baseline: central;
+      }
       .quadro .cab {
         font:
           bold 2.8px Arial,
@@ -194,7 +237,8 @@
       página). Folha 1 = cartões dos alunos (em branco). Folha 2 = gabarito do
       professor das versões 1 e 2, com as esferas corretas preenchidas. Os QR
       são placeholders; na aplicação real cada cartão recebe o QR da aplicação
-      do aluno.
+      do aluno. Folha 3 = exemplo de preenchimento: esferas pintadas por
+      completo, uma questão em branco e uma marcação errada, para conferência.
     </p>
     <div class="folha">
       <section class="cartao sup">
@@ -233,8 +277,8 @@
             <text class="num" x="10" y="15">01</text>
             <circle class="bolha" cx="19" cy="15" r="1.9" />
             <text class="letra" x="19" y="15">A</text>
-            <circle class="bolha" cx="26" cy="15" r="1.9" />
-            <text class="letra" x="26" y="15">B</text>
+            <circle class="marcada" cx="26" cy="15" r="1.9" />
+            <text class="letra-certa" x="26" y="15">B</text>
             <circle class="bolha" cx="33" cy="15" r="1.9" />
             <text class="letra" x="33" y="15">C</text>
             <circle class="bolha" cx="40" cy="15" r="1.9" />
@@ -248,13 +292,13 @@
             <text class="letra" x="26" y="21">B</text>
             <circle class="bolha" cx="33" cy="21" r="1.9" />
             <text class="letra" x="33" y="21">C</text>
-            <circle class="bolha" cx="40" cy="21" r="1.9" />
-            <text class="letra" x="40" y="21">D</text>
+            <circle class="marcada" cx="40" cy="21" r="1.9" />
+            <text class="letra-certa" x="40" y="21">D</text>
             <circle class="bolha" cx="47" cy="21" r="1.9" />
             <text class="letra" x="47" y="21">E</text>
             <text class="num" x="10" y="27">03</text>
-            <circle class="bolha" cx="19" cy="27" r="1.9" />
-            <text class="letra" x="19" y="27">A</text>
+            <circle class="marcada" cx="19" cy="27" r="1.9" />
+            <text class="letra-certa" x="19" y="27">A</text>
             <circle class="bolha" cx="26" cy="27" r="1.9" />
             <text class="letra" x="26" y="27">B</text>
             <circle class="bolha" cx="33" cy="27" r="1.9" />
@@ -268,8 +312,8 @@
             <text class="letra" x="19" y="33">A</text>
             <circle class="bolha" cx="26" cy="33" r="1.9" />
             <text class="letra" x="26" y="33">B</text>
-            <circle class="bolha" cx="33" cy="33" r="1.9" />
-            <text class="letra" x="33" y="33">C</text>
+            <circle class="marcada" cx="33" cy="33" r="1.9" />
+            <text class="letra-certa" x="33" y="33">C</text>
             <circle class="bolha" cx="40" cy="33" r="1.9" />
             <text class="letra" x="40" y="33">D</text>
             <circle class="bolha" cx="47" cy="33" r="1.9" />
@@ -283,8 +327,8 @@
             <text class="letra" x="33" y="39">C</text>
             <circle class="bolha" cx="40" cy="39" r="1.9" />
             <text class="letra" x="40" y="39">D</text>
-            <circle class="bolha" cx="47" cy="39" r="1.9" />
-            <text class="letra" x="47" y="39">E</text>
+            <circle class="marcada" cx="47" cy="39" r="1.9" />
+            <text class="letra-certa" x="47" y="39">E</text>
             <text class="cab" x="66" y="8">Q.</text>
             <text class="cab" x="75" y="8">A</text>
             <text class="cab" x="82" y="8">B</text>
@@ -294,8 +338,8 @@
             <text class="num" x="66" y="15">06</text>
             <circle class="bolha" cx="75" cy="15" r="1.9" />
             <text class="letra" x="75" y="15">A</text>
-            <circle class="bolha" cx="82" cy="15" r="1.9" />
-            <text class="letra" x="82" y="15">B</text>
+            <circle class="marcada" cx="82" cy="15" r="1.9" />
+            <text class="letra-certa" x="82" y="15">B</text>
             <circle class="bolha" cx="89" cy="15" r="1.9" />
             <text class="letra" x="89" y="15">C</text>
             <circle class="bolha" cx="96" cy="15" r="1.9" />
@@ -309,13 +353,13 @@
             <text class="letra" x="82" y="21">B</text>
             <circle class="bolha" cx="89" cy="21" r="1.9" />
             <text class="letra" x="89" y="21">C</text>
-            <circle class="bolha" cx="96" cy="21" r="1.9" />
-            <text class="letra" x="96" y="21">D</text>
+            <circle class="marcada" cx="96" cy="21" r="1.9" />
+            <text class="letra-certa" x="96" y="21">D</text>
             <circle class="bolha" cx="103" cy="21" r="1.9" />
             <text class="letra" x="103" y="21">E</text>
             <text class="num" x="66" y="27">08</text>
-            <circle class="bolha" cx="75" cy="27" r="1.9" />
-            <text class="letra" x="75" y="27">A</text>
+            <circle class="marcada" cx="75" cy="27" r="1.9" />
+            <text class="letra-certa" x="75" y="27">A</text>
             <circle class="bolha" cx="82" cy="27" r="1.9" />
             <text class="letra" x="82" y="27">B</text>
             <circle class="bolha" cx="89" cy="27" r="1.9" />
@@ -329,8 +373,8 @@
             <text class="letra" x="75" y="33">A</text>
             <circle class="bolha" cx="82" cy="33" r="1.9" />
             <text class="letra" x="82" y="33">B</text>
-            <circle class="bolha" cx="89" cy="33" r="1.9" />
-            <text class="letra" x="89" y="33">C</text>
+            <circle class="marcada" cx="89" cy="33" r="1.9" />
+            <text class="letra-certa" x="89" y="33">C</text>
             <circle class="bolha" cx="96" cy="33" r="1.9" />
             <text class="letra" x="96" y="33">D</text>
             <circle class="bolha" cx="103" cy="33" r="1.9" />
@@ -344,8 +388,31 @@
             <text class="letra" x="89" y="39">C</text>
             <circle class="bolha" cx="96" cy="39" r="1.9" />
             <text class="letra" x="96" y="39">D</text>
-            <circle class="bolha" cx="103" cy="39" r="1.9" />
-            <text class="letra" x="103" y="39">E</text>
+            <circle class="marcada" cx="103" cy="39" r="1.9" />
+            <text class="letra-certa" x="103" y="39">E</text>
+          </svg>
+        </div>
+        <div class="como-preencher">
+          <strong>Como preencher</strong>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="150mm"
+            height="10mm"
+            viewBox="0 0 150 10"
+          >
+            <circle class="marcada" cx="4" cy="4.5" r="1.9" />
+            <text class="legenda-txt" x="11" y="4.5">
+              Certo: pinte a esfera por completo
+            </text>
+            <circle class="bolha" cx="60" cy="4.5" r="1.9" />
+            <path class="erro" d="M58.6 3.1L61.4 5.9M61.4 3.1L58.6 5.9" />
+            <text class="legenda-txt" x="67" y="4.5">Errado: não use X</text>
+            <circle class="bolha" cx="106" cy="4.5" r="1.9" />
+            <path
+              class="rasura"
+              d="M103.8 3.3q1.1 -1.2 2.2 0t2.2 0t2.2 0M103.8 5.7q1.1 -1.2 2.2 0t2.2 0t2.2 0"
+            />
+            <text class="legenda-txt" x="113" y="4.5">Não rasure</text>
           </svg>
         </div>
       </section>
@@ -385,8 +452,8 @@
             <text class="num" x="10" y="15">01</text>
             <circle class="bolha" cx="19" cy="15" r="1.9" />
             <text class="letra" x="19" y="15">A</text>
-            <circle class="bolha" cx="26" cy="15" r="1.9" />
-            <text class="letra" x="26" y="15">B</text>
+            <circle class="marcada" cx="26" cy="15" r="1.9" />
+            <text class="letra-certa" x="26" y="15">B</text>
             <circle class="bolha" cx="33" cy="15" r="1.9" />
             <text class="letra" x="33" y="15">C</text>
             <circle class="bolha" cx="40" cy="15" r="1.9" />
@@ -400,13 +467,13 @@
             <text class="letra" x="26" y="21">B</text>
             <circle class="bolha" cx="33" cy="21" r="1.9" />
             <text class="letra" x="33" y="21">C</text>
-            <circle class="bolha" cx="40" cy="21" r="1.9" />
-            <text class="letra" x="40" y="21">D</text>
+            <circle class="marcada" cx="40" cy="21" r="1.9" />
+            <text class="letra-certa" x="40" y="21">D</text>
             <circle class="bolha" cx="47" cy="21" r="1.9" />
             <text class="letra" x="47" y="21">E</text>
             <text class="num" x="10" y="27">03</text>
-            <circle class="bolha" cx="19" cy="27" r="1.9" />
-            <text class="letra" x="19" y="27">A</text>
+            <circle class="marcada" cx="19" cy="27" r="1.9" />
+            <text class="letra-certa" x="19" y="27">A</text>
             <circle class="bolha" cx="26" cy="27" r="1.9" />
             <text class="letra" x="26" y="27">B</text>
             <circle class="bolha" cx="33" cy="27" r="1.9" />
@@ -420,8 +487,8 @@
             <text class="letra" x="19" y="33">A</text>
             <circle class="bolha" cx="26" cy="33" r="1.9" />
             <text class="letra" x="26" y="33">B</text>
-            <circle class="bolha" cx="33" cy="33" r="1.9" />
-            <text class="letra" x="33" y="33">C</text>
+            <circle class="marcada" cx="33" cy="33" r="1.9" />
+            <text class="letra-certa" x="33" y="33">C</text>
             <circle class="bolha" cx="40" cy="33" r="1.9" />
             <text class="letra" x="40" y="33">D</text>
             <circle class="bolha" cx="47" cy="33" r="1.9" />
@@ -435,8 +502,8 @@
             <text class="letra" x="33" y="39">C</text>
             <circle class="bolha" cx="40" cy="39" r="1.9" />
             <text class="letra" x="40" y="39">D</text>
-            <circle class="bolha" cx="47" cy="39" r="1.9" />
-            <text class="letra" x="47" y="39">E</text>
+            <circle class="marcada" cx="47" cy="39" r="1.9" />
+            <text class="letra-certa" x="47" y="39">E</text>
             <text class="cab" x="66" y="8">Q.</text>
             <text class="cab" x="75" y="8">A</text>
             <text class="cab" x="82" y="8">B</text>
@@ -446,8 +513,8 @@
             <text class="num" x="66" y="15">06</text>
             <circle class="bolha" cx="75" cy="15" r="1.9" />
             <text class="letra" x="75" y="15">A</text>
-            <circle class="bolha" cx="82" cy="15" r="1.9" />
-            <text class="letra" x="82" y="15">B</text>
+            <circle class="marcada" cx="82" cy="15" r="1.9" />
+            <text class="letra-certa" x="82" y="15">B</text>
             <circle class="bolha" cx="89" cy="15" r="1.9" />
             <text class="letra" x="89" y="15">C</text>
             <circle class="bolha" cx="96" cy="15" r="1.9" />
@@ -461,13 +528,13 @@
             <text class="letra" x="82" y="21">B</text>
             <circle class="bolha" cx="89" cy="21" r="1.9" />
             <text class="letra" x="89" y="21">C</text>
-            <circle class="bolha" cx="96" cy="21" r="1.9" />
-            <text class="letra" x="96" y="21">D</text>
+            <circle class="marcada" cx="96" cy="21" r="1.9" />
+            <text class="letra-certa" x="96" y="21">D</text>
             <circle class="bolha" cx="103" cy="21" r="1.9" />
             <text class="letra" x="103" y="21">E</text>
             <text class="num" x="66" y="27">08</text>
-            <circle class="bolha" cx="75" cy="27" r="1.9" />
-            <text class="letra" x="75" y="27">A</text>
+            <circle class="marcada" cx="75" cy="27" r="1.9" />
+            <text class="letra-certa" x="75" y="27">A</text>
             <circle class="bolha" cx="82" cy="27" r="1.9" />
             <text class="letra" x="82" y="27">B</text>
             <circle class="bolha" cx="89" cy="27" r="1.9" />
@@ -481,8 +548,8 @@
             <text class="letra" x="75" y="33">A</text>
             <circle class="bolha" cx="82" cy="33" r="1.9" />
             <text class="letra" x="82" y="33">B</text>
-            <circle class="bolha" cx="89" cy="33" r="1.9" />
-            <text class="letra" x="89" y="33">C</text>
+            <circle class="marcada" cx="89" cy="33" r="1.9" />
+            <text class="letra-certa" x="89" y="33">C</text>
             <circle class="bolha" cx="96" cy="33" r="1.9" />
             <text class="letra" x="96" y="33">D</text>
             <circle class="bolha" cx="103" cy="33" r="1.9" />
@@ -496,13 +563,37 @@
             <text class="letra" x="89" y="39">C</text>
             <circle class="bolha" cx="96" cy="39" r="1.9" />
             <text class="letra" x="96" y="39">D</text>
-            <circle class="bolha" cx="103" cy="39" r="1.9" />
-            <text class="letra" x="103" y="39">E</text>
+            <circle class="marcada" cx="103" cy="39" r="1.9" />
+            <text class="letra-certa" x="103" y="39">E</text>
+          </svg>
+        </div>
+        <div class="como-preencher">
+          <strong>Como preencher</strong>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="150mm"
+            height="10mm"
+            viewBox="0 0 150 10"
+          >
+            <circle class="marcada" cx="4" cy="4.5" r="1.9" />
+            <text class="legenda-txt" x="11" y="4.5">
+              Certo: pinte a esfera por completo
+            </text>
+            <circle class="bolha" cx="60" cy="4.5" r="1.9" />
+            <path class="erro" d="M58.6 3.1L61.4 5.9M61.4 3.1L58.6 5.9" />
+            <text class="legenda-txt" x="67" y="4.5">Errado: não use X</text>
+            <circle class="bolha" cx="106" cy="4.5" r="1.9" />
+            <path
+              class="rasura"
+              d="M103.8 3.3q1.1 -1.2 2.2 0t2.2 0t2.2 0M103.8 5.7q1.1 -1.2 2.2 0t2.2 0t2.2 0"
+            />
+            <text class="legenda-txt" x="113" y="4.5">Não rasure</text>
           </svg>
         </div>
       </section>
       <div class="corte"><span>linha de corte</span></div>
     </div>
+
     <div class="folha">
       <section class="cartao sup">
         <header>
