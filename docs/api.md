@@ -196,8 +196,8 @@ ter no máximo 400 KB:
 }
 ```
 
-A composição aceita somente `plex` (padrão), `heros`, `bonum`, `schola` e
-`libertinus`. `fontSize` deve ser um número inteiro entre 10 e 16. Esses valores
+A composição aceita somente `plex` (padrão), `heros`, `bonum`, `schola`,
+`libertinus`, `dejavu`, `termes`, `pagella`, `adventor` e `latinmodern`. `fontSize` deve ser um número inteiro entre 10 e 16. Esses valores
 também ficam congelados no snapshot e são aplicados como
 `\\setupbodyfont[fonte,tamanhopt]`.
 

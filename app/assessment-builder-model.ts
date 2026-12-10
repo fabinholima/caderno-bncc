@@ -66,6 +66,11 @@ export const fallbackFonts: RenderFont[] = [
   { id: 'bonum', label: 'TeX Gyre Bonum (Bookman)' },
   { id: 'schola', label: 'TeX Gyre Schola (Schoolbook)' },
   { id: 'libertinus', label: 'Libertinus' },
+  { id: 'dejavu', label: 'DejaVu Serif' },
+  { id: 'termes', label: 'TeX Gyre Termes (Times)' },
+  { id: 'pagella', label: 'TeX Gyre Pagella (Palatino)' },
+  { id: 'adventor', label: 'TeX Gyre Adventor (sem serifa, Avant Garde)' },
+  { id: 'latinmodern', label: 'Latin Modern (Computer Modern)' },
 ];
 
 export const previewFontFamilies: Record<string, string> = {
@@ -74,4 +79,9 @@ export const previewFontFamilies: Record<string, string> = {
   bonum: 'Bookman, "URW Bookman", Georgia, serif',
   schola: '"Century Schoolbook", Georgia, serif',
   libertinus: 'Libertinus Serif, "Times New Roman", serif',
+  dejavu: '"DejaVu Serif", Georgia, serif',
+  termes: 'Times, "Times New Roman", serif',
+  pagella: '"Palatino Linotype", Palatino, "URW Palladio L", serif',
+  adventor: '"Avant Garde", "URW Gothic", Arial, sans-serif',
+  latinmodern: '"Latin Modern Roman", "CMU Serif", Georgia, serif',
 };

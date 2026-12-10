@@ -119,7 +119,17 @@ export type AssessmentRenderContract = {
     paper: 'A4' | 'A5';
     mode: 'student' | 'answer-key';
     template: string;
-    font: 'plex' | 'heros' | 'bonum' | 'schola' | 'libertinus';
+    font:
+      | 'plex'
+      | 'heros'
+      | 'bonum'
+      | 'schola'
+      | 'libertinus'
+      | 'dejavu'
+      | 'termes'
+      | 'pagella'
+      | 'adventor'
+      | 'latinmodern';
     fontSize: number;
     showBnccSkills?: boolean;
     showSaebDescriptors?: boolean;
