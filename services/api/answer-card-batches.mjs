@@ -15,6 +15,7 @@ export function hasSeparateFinalAnswerCard(templateVersion) {
 const templatesWithAnswerCardOnFirstPage = new Set([
   'compacto-10-v1',
   'compacto-30-v1',
+  'compacto-50-v1',
   'certo-errado-10-v1',
 ]);
 

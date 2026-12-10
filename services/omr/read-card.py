@@ -372,7 +372,7 @@ def read_card(file_name, profile=None, qr_only=False):
 
     if qr_only:
         return {'qrPayload': payload}
-    if profile and profile.get('id') in ('compacto-10-v1', 'compacto-30-v1', 'certo-errado-10-v1'):
+    if profile and profile.get('id') in ('compacto-10-v1', 'compacto-30-v1', 'compacto-50-v1', 'certo-errado-10-v1'):
         return with_quality(read_compact(gray, qr_points, payload, profile), issues)
     labels = profile.get('labels', list('ABCDE')) if profile else list('ABCDE')
     # Certo/errado: a coluna da direita começa uma linha abaixo da esquerda
@@ -430,7 +430,8 @@ def read_card(file_name, profile=None, qr_only=False):
 VALID_PAYLOAD = re.compile(r'^CBS?1:[0-9a-f-]{36}:[0-9a-f]{20}$')
 # Medidas do cartão compacto usadas para recortar cada cartão a partir do QR:
 # o QR tem 30 mm; o cartão começa 8 mm à esquerda do QR e 25 mm acima dele,
-# e termina 165 mm à direita e 72 mm abaixo. Ver lib/compact-assessment.mjs.
+# e termina 190 mm à direita e 90 mm abaixo (cabe o modelo de 50 questões, o
+# maior; os menores ficam com margem extra em branco). Ver lib/compact-assessment.mjs.
 CARD_QR_MM = 30.0
 
 
@@ -462,7 +463,7 @@ def split_photo_cards(file_name, out_dir):
         mm = side / CARD_QR_MM
         left, top = quad[:, 0].min(), quad[:, 1].min()
         x0, y0 = max(0, int(left - 8 * mm)), max(0, int(top - 25 * mm))
-        x1, y1 = min(width, int(left + 165 * mm)), min(height, int(top + 72 * mm))
+        x1, y1 = min(width, int(left + 190 * mm)), min(height, int(top + 90 * mm))
         path = os.path.join(out_dir, f'card-{index}.png')
         cv2.imwrite(path, candidate[y0:y1, x0:x1])
         cards.append({'file': path, 'qrPayload': payload})

@@ -7,12 +7,13 @@ import {
 
 test('expõe somente metadados seguros dos layouts registrados', () => {
   const templates = listRenderTemplates();
-  assert.equal(templates.length, 7);
+  assert.equal(templates.length, 8);
   assert.deepEqual(
     new Set(templates.map((item) => item.id)),
     new Set([
       'compacto-10-v1',
       'compacto-30-v1',
+      'compacto-50-v1',
       'certo-errado-10-v1',
       'basicexam-v1',
       'certo-errado-v1',

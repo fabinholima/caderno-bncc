@@ -83,6 +83,10 @@ export const compactExam30V1 = Object.freeze({
   id: 'compacto-30-v1',
   render: (options) => renderCompact(options, 'compacto-30-v1'),
 });
+export const compactExam50V1 = Object.freeze({
+  id: 'compacto-50-v1',
+  render: (options) => renderCompact(options, 'compacto-50-v1'),
+});
 export const compactJudgmentExamV1 = Object.freeze({
   id: 'certo-errado-10-v1',
   render: (options) => renderCompact(options, 'certo-errado-10-v1'),

@@ -51,7 +51,7 @@ function flattenQuestions(snapshot) {
 
 // Fonte padrão (WinAnsi): troca o que ela não representa, sem interromper a folha.
 function printable(value) {
-  return String(value ?? '').replace(/[^\x20-\x7EÀ-ÿ–—]/g, '?');
+  return String(value ?? '').replace(/[^\x20-\x7E\u00A0-\u00FF–—]/g, '?');
 }
 
 // Plano de desenho de uma metade, em milímetros da página (origem no canto

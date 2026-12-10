@@ -799,7 +799,9 @@ export function AssessmentBuilder({
         : effectiveQuestionTypeFilter === 'essay'
           ? question.type === 'essay'
           : !['true_false', 'essay'].includes(question.type || '')) &&
-      (!['compacto-10-v1', 'compacto-30-v1'].includes(template) ||
+      (!['compacto-10-v1', 'compacto-30-v1', 'compacto-50-v1'].includes(
+        template,
+      ) ||
         question.type === 'single_choice'),
   );
   const topicParts = (question: BuilderQuestion) => {

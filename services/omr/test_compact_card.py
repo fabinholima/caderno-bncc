@@ -21,8 +21,8 @@ def profile_for(template, questions=10):
     return json.loads(subprocess.check_output(['node', '--input-type=module', '-e', code], text=True))
 
 
-def card(profile, marked=True, questions=10):
-    image = np.full((1500, 1200, 3), 255, np.uint8)
+def card(profile, marked=True, questions=10, canvas=(1500, 1200)):
+    image = np.full((canvas[0], canvas[1], 3), 255, np.uint8)
     scale, origin = 6, (440, 320)
     payload = 'CBS1:00000000-0000-4000-8000-000000000001:0123456789abcdef0123'
     qr = cv2.QRCodeEncoder_create().encode(payload)
@@ -113,6 +113,14 @@ class CompactCardReading(unittest.TestCase):
         self.assertFalse(result['requiresReview'])
         self.assertEqual([row['selectedLabels'] for row in result['answers']],
                          [[profile['labels'][index % len(profile['labels'])]] for index in range(30)])
+
+    def test_fifty_question_card_reads_four_blocks_in_order(self):
+        profile = profile_for('compacto-50-v1', 50)
+        # O modelo de 50 questões é mais largo (136 mm): a tela precisa de mais espaço.
+        result = self.read(card(profile, questions=50, canvas=(1500, 1400)), profile)
+        self.assertFalse(result['requiresReview'])
+        self.assertEqual([row['selectedLabels'] for row in result['answers']],
+                         [[profile['labels'][index % len(profile['labels'])]] for index in range(50)])
 
     def test_photo_with_two_cards_is_split_and_each_card_is_read(self):
         profile = profile_for('compacto-30-v1', 30)
