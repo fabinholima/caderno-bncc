@@ -16,12 +16,18 @@ export function renderInstitutionalHeader({
     headerQr && qrFileName
       ? `picture q; q := externalfigure "${qrFileName}" scaled 0.65; draw q shifted (15.0cm,1.35cm);`
       : '';
+  // O brasão cabe na altura útil da caixa e numa faixa de 2,6 cm à esquerda,
+  // antes dos rótulos (que começam em 5,1 cm): a escala vem da própria imagem.
   const logoGraphic = logoFileName
-    ? `draw externalfigure "${logoFileName}" scaled 0.45 shifted (0.2cm,0.2cm);`
+    ? `picture lg; lg := externalfigure "${logoFileName}"; numeric ls,lh,lw; lh := (H-0.5cm)/(ypart urcorner lg-ypart llcorner lg); lw := 2.6cm/(xpart urcorner lg-xpart llcorner lg); if lh<lw: ls := lh else: ls := lw fi; draw lg scaled ls shifted ((0.2cm,(H-ls*(ypart urcorner lg-ypart llcorner lg))/2)-ls*llcorner lg);`
     : '';
 
   // Rótulo fixo do MetaPost não quebra linha: nome longo sai daqui e aparece
   // completo na linha "Aluno(a)" do rodapé do simulado.
+  // Nome do professor longo não pode chegar ao rótulo PERÍODO (em 9 cm).
+  const teacherLength = String(teacherName || '').length;
+  const teacherSize =
+    teacherLength > 26 ? '6pt' : teacherLength > 18 ? '7pt' : '8pt';
   const headerName =
     candidateName && candidateName.length > 45 ? '' : candidateName || '';
   return `\\startMPcode
@@ -47,18 +53,18 @@ label.rt(btex \\switchtobodyfont[8pt]\\ss ${subjects || ''} etex, (x+0.2cm,1.25c
 label.lft(btex \\switchtobodyfont[8pt]\\ss SÉRIE etex, (9.5cm,1.25cm));
 label.rt(btex \\switchtobodyfont[8pt]\\ss ${grade || ''} etex, (9.65cm,1.25cm));
 draw (9.5cm,1.10cm)--(11.8cm,1.10cm);
-label.lft(btex \\switchtobodyfont[8pt]\\ss TURMA etex, (12cm,1.25cm));
-label.rt(btex \\switchtobodyfont[8pt]\\ss ${className || ''} etex, (12.1cm,1.25cm));
-draw (12cm,1.10cm)--(14.75cm,1.10cm);
+label.lft(btex \\switchtobodyfont[8pt]\\ss TURMA etex, (13cm,1.25cm));
+label.rt(btex \\switchtobodyfont[8pt]\\ss ${className || ''} etex, (13.1cm,1.25cm));
+draw (13cm,1.10cm)--(14.75cm,1.10cm);
 
 label.lft(btex \\switchtobodyfont[8pt]\\ss PROF: etex, (x,0.70cm));
 draw (x+0.1cm,0.55cm)--(8.6cm,0.55cm);
-label.rt(btex \\switchtobodyfont[8pt]\\ss ${teacherName || ''} etex, (x+0.2cm,0.70cm));
-label.lft(btex \\switchtobodyfont[7.5pt]\\ss PERÍODO: etex, (9cm,0.70cm));
-label.rt(btex \\switchtobodyfont[7.5pt]\\ss ${term || ''} etex, (9.1cm,0.70cm));
+label.rt(btex \\switchtobodyfont[${teacherSize}]\\ss ${teacherName || ''} etex, (x+0.2cm,0.70cm));
+label.lft(btex \\switchtobodyfont[7.5pt]\\ss PERÍODO: etex, (9.5cm,0.70cm));
+label.rt(btex \\switchtobodyfont[7.5pt]\\ss ${term || ''} etex, (9.6cm,0.70cm));
 label.lft(btex \\switchtobodyfont[7.5pt]\\ss DATA: etex, (12.5cm,0.70cm));
 label.rt(btex \\switchtobodyfont[7.5pt]\\ss ${assessmentDate || ''} etex, (12.6cm,0.70cm));
-draw (9cm,0.55cm)--(14.75cm,0.55cm);
+draw (9.5cm,0.55cm)--(14.75cm,0.55cm);
 \\stopMPcode`;
 }
 

@@ -152,7 +152,12 @@ test('organiza o simulado com logotipo à esquerda, QR à direita e cartão simp
     },
   ];
   const tex = renderAssessment(snapshot);
-  assert.match(tex, /draw externalfigure "institution-logo\.png" scaled 0\.45/);
+  // Brasão escalado pela altura da caixa e limitado a 2,6 cm de largura.
+  assert.match(
+    tex,
+    /lg := externalfigure "institution-logo\.png"; numeric ls,lh,lw;/,
+  );
+  assert.match(tex, /lw := 2\.6cm/);
   assert.match(tex, /q := externalfigure "assessment-qr\.png" scaled 0\.65/);
   assert.match(tex, /draw q shifted \(15\.0cm,1\.35cm\)/);
   assert.match(tex, /H := 2\.8cm/);
