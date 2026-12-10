@@ -239,6 +239,16 @@ export async function getApplicationBatchFile({
   if (state.error) return state;
   const pairedLayout = kind === 'answer-card' && layout === 'duas';
   if (
+    kind === 'answer-card' &&
+    !pairedLayout &&
+    jobs.rows.some((job) => job.template_version === 'compacto-50-v1')
+  )
+    return {
+      status: 422,
+      error:
+        'O cartão-resposta de 50 questões é uma folha isolada: use o lote com duas folhas por A4.',
+    };
+  if (
     pairedLayout &&
     jobs.rows.some((job) => !isCompactTemplate(job.template_version))
   )
@@ -329,7 +339,11 @@ export async function getApplicationBatchFile({
     }
     if (pairedLayout)
       sources.push(
-        ...(await pairedAnswerCardSources(jobs.rows, batchDirectory, blankPath)),
+        ...(await pairedAnswerCardSources(
+          jobs.rows,
+          batchDirectory,
+          blankPath,
+        )),
       );
     const destination = path.join(
       batchDirectory,

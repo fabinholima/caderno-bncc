@@ -57,11 +57,20 @@ setbounds currentpicture to unitsquare xscaled ${widthMm + 2 * pad}mm yscaled ${
 \\blank[small]`;
 }
 
+// Modelos cujo cartão-resposta é uma folha isolada (lote de cartões, duas por
+// A4), e não parte da primeira página da prova.
+const SEPARATE_ANSWER_CARD = new Set(['compacto-50-v1']);
+
 function renderCompact(options, id) {
   const profile = compactCardProfile(id, Number(options.questionCount));
+  const embedded = !SEPARATE_ANSWER_CARD.has(id);
   const card =
-    options.mode === 'student' && !options.previewOnly
+    embedded && options.mode === 'student' && !options.previewOnly
       ? compactAnswerCard(profile, options.qrFileName)
+      : '';
+  const separateNote =
+    options.mode === 'student' && !embedded
+      ? 'Marque as respostas no cartão-resposta entregue separadamente.\\blank[medium]\n'
       : '';
   return basicExamV1
     .render({
@@ -70,7 +79,7 @@ function renderCompact(options, id) {
       omitAnswerSheet: true,
       headerQr: false,
       compactLayout: true,
-      content: `${card}${options.mode === 'student' ? 'Registre as respostas no quadro acima.\\blank[medium]\n' : ''}${options.content}`,
+      content: `${card}${options.mode === 'student' && embedded ? 'Registre as respostas no quadro acima.\\blank[medium]\n' : ''}${separateNote}${options.content}`,
     })
     .replace('layout basicexam-v1', `layout ${id}`);
 }
