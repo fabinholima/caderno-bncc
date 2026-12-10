@@ -68,3 +68,6 @@ next-env.d.ts
 /database/backups/caderno-current.sql
 caderno-full-*.sql
 
+
+# Saída local do renderizador quando executado a partir de services/renderer
+/services/renderer/outputs/
