@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import { apiFetch } from '@/lib/api-client';
-import { isCompactTemplate } from '@/lib/compact-assessment.mjs';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
 type Assignment = {
@@ -53,8 +52,9 @@ export function AssessmentApplicationStep({
     layout: CardLayout;
     url: string;
   } | null>(null);
-  // Cartões-resposta: uma folha por aluno, ou duas folhas de alunos por A4 (modelos compactos).
-  const [cardLayout, setCardLayout] = useState<CardLayout>('uma');
+  // Cartões-resposta: uma folha por aluno. Duas folhas por A4 não estão disponíveis
+  // para os modelos compactos.
+  const [cardLayout] = useState<CardLayout>('uma');
   useEffect(
     () => () => {
       if (preview) URL.revokeObjectURL(preview.url);
@@ -374,23 +374,6 @@ export function AssessmentApplicationStep({
                     Os downloads ficam disponíveis quando todos os PDFs
                     estiverem prontos.
                   </p>
-                )}
-                {isCompactTemplate(application.template ?? '') && (
-                  <label className="flex items-start gap-2 text-sm text-slate-700">
-                    <input
-                      type="checkbox"
-                      className="mt-1"
-                      checked={cardLayout === 'duas'}
-                      disabled={downloading}
-                      onChange={(event) =>
-                        setCardLayout(event.target.checked ? 'duas' : 'uma')
-                      }
-                    />
-                    <span>
-                      Duas folhas de alunos por A4 (cartão de cima e de baixo,
-                      cada um com nome e QR)
-                    </span>
-                  </label>
                 )}
                 <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>button]:h-auto [&>button]:min-h-10 [&>button]:py-2 [&>button]:whitespace-normal [&>button]:text-center">
                   <Button

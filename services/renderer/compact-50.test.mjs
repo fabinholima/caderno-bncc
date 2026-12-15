@@ -78,8 +78,10 @@ test('dois cartões de 50 questões cabem numa A4, cada um na sua metade', async
     );
   }
   // 50 questões × 5 alternativas por metade.
-  assert.equal(top.circles.length, 250);
-  assert.equal(bottom.circles.length, 250);
+  // Só a grade de respostas (círculos com letra); a legenda Certo/Errado fica de fora.
+  const grid = (half) => half.circles.filter((c) => c.letter);
+  assert.equal(grid(top).length, 250);
+  assert.equal(grid(bottom).length, 250);
 
   const pdfBytes = await renderStudentPairPdf(
     snapshot('Ana Souza', 50),

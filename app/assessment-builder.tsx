@@ -134,7 +134,7 @@ export function AssessmentBuilder({
   const [showBnccSkills, setShowBnccSkills] = useState(false);
   const [showSaebDescriptors, setShowSaebDescriptors] = useState(false);
   const [showStudentPhoto, setShowStudentPhoto] = useState(false);
-  const [gabaritoDuplo, setGabaritoDuplo] = useState(false);
+  const [, setGabaritoDuplo] = useState(false);
   const [includePeriodicTable, setIncludePeriodicTable] = useState(false);
   const [includePhysicalConstants, setIncludePhysicalConstants] =
     useState(false);
@@ -275,7 +275,7 @@ export function AssessmentBuilder({
       showBnccSkills,
       showSaebDescriptors,
       showStudentPhoto,
-      gabaritoDuplo: gabaritoDuplo && isCompactTemplate(template),
+      gabaritoDuplo: false,
       includePeriodicTable: includePeriodicTable && scienceAppendixAvailable,
       includePhysicalConstants:
         includePhysicalConstants && scienceAppendixAvailable,
@@ -303,7 +303,6 @@ export function AssessmentBuilder({
       showBnccSkills,
       showSaebDescriptors,
       showStudentPhoto,
-      gabaritoDuplo,
       includePeriodicTable,
       includePhysicalConstants,
       scienceAppendixAvailable,
@@ -1362,7 +1361,7 @@ export function AssessmentBuilder({
             showBnccSkills,
             showSaebDescriptors,
             showStudentPhoto,
-            gabaritoDuplo: gabaritoDuplo && isCompactTemplate(template),
+            gabaritoDuplo: false,
             includePeriodicTable:
               includePeriodicTable && scienceAppendixAvailable,
             includePhysicalConstants:
@@ -3124,8 +3123,8 @@ export function AssessmentBuilder({
               <input
                 id="gabarito-duplo"
                 type="checkbox"
-                disabled={!isCompactTemplate(template)}
-                checked={gabaritoDuplo && isCompactTemplate(template)}
+                disabled
+                checked={false}
                 onChange={(event) => {
                   setGabaritoDuplo(event.target.checked);
                   setGenerated(false);
@@ -3135,14 +3134,12 @@ export function AssessmentBuilder({
               <span>
                 <label
                   htmlFor="gabarito-duplo"
-                  className="block text-sm font-semibold"
+                  className="block text-sm font-semibold text-slate-400"
                 >
                   Gabarito duplo (cartão e gabarito na mesma folha)
                 </label>
                 <span className="mt-1 block text-xs text-slate-500">
-                  Gera um PDF A4 com o cartão-resposta do aluno em cima e o
-                  gabarito do professor embaixo, separados por linha de corte.
-                  Disponível nos modelos compactos (A–E e C/E).
+                  Não disponível para este modelo.
                 </span>
               </span>
             </div>

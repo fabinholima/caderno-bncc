@@ -1,12 +1,10 @@
 import { resolveContextImageReferences } from '../../lib/context-image-references.mjs';
-import { mkdir, open, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, open, stat, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { renderAssessment } from './render-contract.mjs';
-import { renderCardSheetPdf } from './card-sheet.mjs';
-import { isCompactTemplate } from '../../lib/compact-assessment.mjs';
 import { renderClassReport, renderStudentReport } from './report-contract.mjs';
 import {
   storeRenderArtifact,
@@ -527,28 +525,6 @@ export async function render(job) {
   );
   await compileAndValidate(studentSource, directory, 'prova');
   await compileAndValidate(answerKeySource, directory, 'gabarito');
-  // Gabarito duplo: cartão do aluno e gabarito na mesma folha A4 (modelos
-  // compactos). Gerado diretamente em PDF, sem ConTeXt.
-  const duplicateSheet =
-    Boolean(snapshot.render?.gabaritoDuplo) &&
-    isCompactTemplate(snapshot.render?.template);
-  if (duplicateSheet) {
-    const qrPng = snapshot.version?.qrFileName
-      ? await readFile(path.join(directory, snapshot.version.qrFileName)).catch(
-          () => null,
-        )
-      : null;
-    await writeFile(
-      path.join(directory, 'gabarito-duplo.pdf'),
-      await renderCardSheetPdf(
-        {
-          ...snapshot,
-          render: { ...snapshot.render, mode: 'student' },
-        },
-        { qrPng },
-      ),
-    );
-  }
   const dependencies = await storeRenderDependencies({
     directory,
     jobId: job.id,
@@ -567,9 +543,6 @@ export async function render(job) {
       artifact('prova.tex', 'text/plain; charset=utf-8'),
       artifact('gabarito.tex', 'text/plain; charset=utf-8'),
     ]);
-  const gabaritoDuploPdf = duplicateSheet
-    ? await artifact('gabarito-duplo.pdf', 'application/pdf')
-    : null;
   await pool.query(
     "UPDATE render_jobs SET status = 'completed', completed_at = now(), output_manifest = $2::jsonb WHERE id = $1",
     [
@@ -581,7 +554,6 @@ export async function render(job) {
         pdfCacheExpiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
         studentSource: storedStudentSource,
         answerKeySource: storedAnswerKeySource,
-        ...(gabaritoDuploPdf ? { gabaritoDuploPdf } : {}),
       }),
     ],
   );

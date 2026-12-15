@@ -24,7 +24,6 @@ import {
   selectFinalAnswerCardPage,
 } from './answer-card-batches.mjs';
 import { blankPagesToEvenCount, blankPdfBuffer } from './duplex-batches.mjs';
-import { isCompactTemplate } from '../../lib/compact-assessment.mjs';
 import { renderStudentPairPdf } from '../renderer/card-sheet.mjs';
 import { zintQrPng } from '../renderer/student-qr.mjs';
 
@@ -237,25 +236,12 @@ export async function getApplicationBatchFile({
     };
   const state = applicationBatchState(jobs.rows);
   if (state.error) return state;
+  // Duas folhas de alunos por A4 não são geradas para nenhum modelo.
   const pairedLayout = kind === 'answer-card' && layout === 'duas';
-  if (
-    kind === 'answer-card' &&
-    !pairedLayout &&
-    jobs.rows.some((job) => job.template_version === 'compacto-50-v1')
-  )
+  if (pairedLayout)
     return {
       status: 422,
-      error:
-        'O cartão-resposta de 50 questões é uma folha isolada: use o lote com duas folhas por A4.',
-    };
-  if (
-    pairedLayout &&
-    jobs.rows.some((job) => !isCompactTemplate(job.template_version))
-  )
-    return {
-      status: 422,
-      error:
-        'As duas folhas por A4 estão disponíveis somente nos modelos compactos.',
+      error: 'As duas folhas por A4 não estão disponíveis para este modelo.',
     };
   const batchDirectory = await mkdtemp(path.join(tmpdir(), 'caderno-batch-'));
   try {

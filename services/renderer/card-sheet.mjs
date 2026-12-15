@@ -4,23 +4,30 @@ import {
   isCompactTemplate,
 } from '../../lib/compact-assessment.mjs';
 
-// Gabarito duplo: uma folha A4 com duas metades iguais, separadas por linha de
-// corte. A metade de cima é o cartão-resposta do aluno (com QR); a de baixo é o
-// gabarito do professor da mesma versão, com as esferas corretas pintadas.
-// Vale para os modelos compactos (A–E e C/E).
+// Gabarito duplo: uma folha A4 com dois cartões-resposta de alunos, um em cima e
+// outro embaixo, separados por linha de corte. Cada cartão segue o layout do
+// exemplo: cabeçalho da instituição, título, nome do aluno em destaque, turma e
+// número, QR à direita, marcas nos cantos e rodapé. Vale para os modelos
+// compactos (A–E e C/E).
 //
-// Não usa ConTeXt: o desenho é feito diretamente em PDF (pdf-lib). A geometria
-// das marcas e das esferas vem de lib/compact-assessment.mjs, a mesma que o
-// leitor OMR usa, então a folha do professor e o cartão do aluno são lidos
-// nas mesmas posições.
+// Não usa ConTeXt: o desenho é feito diretamente em PDF (pdf-lib). A grade de
+// esferas e as marcas internas vêm de lib/compact-assessment.mjs, a mesma que o
+// leitor OMR usa, então os cartões são lidos nas mesmas posições relativas.
 
 const PAGE_W = 210;
 const PAGE_H = 297;
-const MARGIN_X = 12;
-const FRAME_W = 186;
-const QR_MM = 30;
-const HALF_TOP = [6, 155];
-const CUT_Y = 148.5;
+const QR_MM = 22;
+const QR_X = 156;
+const TEXT_X = 29;
+const GRID_LEFT = 54;
+const HALF_TOP = [14, 156];
+const CUT_Y = 145;
+const CUT_X1 = 15;
+const CUT_X2 = 195;
+const CORNER_MM = 7;
+const CORNER_LEFT_X = 19;
+const CORNER_RIGHT_X = 184;
+const CORNER_BOTTOM_OFFSET = 113;
 const MARK_MM = 2.4;
 
 // Rótulo correto de cada questão, na ordem de impressão (1..N).
@@ -54,87 +61,96 @@ function printable(value) {
   return String(value ?? '').replace(/[^\x20-\x7E\u00A0-\u00FF–—]/g, '?');
 }
 
-// Plano de desenho de uma metade, em milímetros da página (origem no canto
-// superior esquerdo). Cada primitiva é independente do PDF, para os testes.
-function halfPlan({ kind, snapshot, profile, top, filled }) {
-  const student = kind === 'student';
+// Plano de desenho de um cartão, em milímetros da página (origem no canto
+// superior esquerdo). `top` é a posição do cartão na folha.
+function halfPlan({ snapshot, profile, top }) {
   const graphicH = profile.heightMm + 2 * 3;
-  const frameTop = top + 34;
-  const frameH = 19 + graphicH;
-  const graphicLeft = MARGIN_X + 4 + QR_MM + 8;
-  const graphicTop = frameTop + 15;
-  // Coordenadas locais do cartão: origem na base da caixa gráfica (com a
+  const graphicTop = top + 49;
+  // Coordenadas locais da grade: origem na base da caixa gráfica (com a
   // margem de 3 mm), y para cima, como no desenho original.
   const at = (lx, ly) => ({
-    x: graphicLeft + lx,
+    x: GRID_LEFT + lx,
     y: graphicTop + graphicH - ly,
   });
   const plan = { texts: [], lines: [], rects: [], circles: [], qr: null };
 
+  const name = printable(snapshot.candidate?.name).toUpperCase();
+  const className =
+    snapshot.assessment?.header?.className || snapshot.assessment?.grade || '';
+  const number = snapshot.candidate?.number ?? '';
+
+  // Cabeçalho, nome e dados do aluno, à esquerda do QR.
   plan.texts.push(
     {
-      x: PAGE_W / 2,
-      y: top + 8,
-      size: 12,
+      x: TEXT_X,
+      y: top + 2.5,
+      size: 7,
       bold: true,
-      align: 'center',
-      text: printable(snapshot.institution?.name),
+      text: printable(
+        `CARTÃO-RESPOSTA · ${snapshot.institution?.name ?? ''}`,
+      ).toUpperCase(),
     },
     {
-      x: PAGE_W / 2,
-      y: top + 14,
-      size: 10,
-      align: 'center',
+      x: TEXT_X,
+      y: top + 8,
+      size: 11,
+      bold: true,
       text: printable(snapshot.assessment?.title),
     },
+    { x: TEXT_X, y: top + 13.5, size: 13, bold: true, text: name },
     {
-      x: PAGE_W / 2,
-      y: top + 20,
+      x: TEXT_X,
+      y: top + 18.5,
       size: 9,
-      align: 'center',
-      text: printable(
-        `${snapshot.assessment?.grade || ''}   Versão ${snapshot.version?.code || ''}   ${student ? 'Cartão-resposta do aluno' : 'Gabarito do professor'}`,
-      ),
+      text: printable(`${className} · Nº ${number}`),
     },
-  );
-  if (student) {
-    const name = printable(snapshot.candidate?.name);
-    plan.texts.push({
-      x: MARGIN_X,
+    {
+      x: TEXT_X,
+      y: top + 24,
+      size: 6.5,
+      text: 'Pinte totalmente uma bolinha por questão, com caneta preta ou azul-escura.',
+    },
+    { x: TEXT_X, y: top + 28, size: 6, text: 'Certo:' },
+    { x: 41, y: top + 28, size: 6, text: 'Errado:' },
+    {
+      x: 63,
       y: top + 28,
-      size: 9,
-      text: `Aluno(a): ${name}`,
-    });
-    plan.lines.push(
-      { x1: 120, y1: top + 28.6, x2: 140, y2: top + 28.6 }, // Turma (campo em branco)
-    );
-    plan.texts.push({ x: 109, y: top + 28, size: 9, text: 'Turma:' });
-  }
-
-  plan.rects.push({
-    x: MARGIN_X,
-    y: frameTop,
-    w: FRAME_W,
-    h: frameH,
-    border: 0.6,
-  });
-  plan.texts.push(
-    {
-      x: MARGIN_X + 4,
-      y: frameTop + 6,
-      size: 9,
-      bold: true,
-      text: student ? 'QUADRO DE RESPOSTAS' : 'GABARITO DO PROFESSOR',
-    },
-    {
-      x: MARGIN_X + 4,
-      y: frameTop + 11,
-      size: 8,
-      text: student
-        ? `Preencha completamente uma opção por questão. ${profile.labels.length === 2 ? 'C = certo; E = errado.' : 'Alternativas A, B, C, D e E.'}`
-        : 'Esferas pintadas: resposta correta de cada questão.',
+      size: 6,
+      text: 'Não rasure, não dobre e não cubra os quadrados pretos.',
     },
   );
+
+  // Legenda: esfera cheia (certo), esfera com X e esfera com barra (errado).
+  const legendY = top + 27.6;
+  plan.circles.push(
+    { x: 38, y: legendY, r: 1.2, filled: true, letter: null },
+    { x: 52.5, y: legendY, r: 1.2, filled: false, letter: null },
+    { x: 56.5, y: legendY, r: 1.2, filled: false, letter: null },
+  );
+  plan.lines.push(
+    { x1: 51.6, y1: legendY - 0.8, x2: 53.4, y2: legendY + 0.8 },
+    { x1: 53.4, y1: legendY - 0.8, x2: 51.6, y2: legendY + 0.8 },
+    { x1: 55.6, y1: legendY + 0.9, x2: 57.4, y2: legendY - 0.9 },
+  );
+
+  // Marcas pretas nos cantos do cartão (fora da grade).
+  for (const x of [CORNER_LEFT_X, CORNER_RIGHT_X])
+    for (const dy of [0, CORNER_BOTTOM_OFFSET])
+      plan.rects.push({
+        x,
+        y: top + dy,
+        w: CORNER_MM,
+        h: CORNER_MM,
+        fill: true,
+      });
+
+  plan.texts.push({
+    x: PAGE_W / 2,
+    y: top + 118,
+    size: 5,
+    align: 'center',
+    text: 'SIGA Clarinda · correção automática pela câmera · não escreva fora dos campos',
+  });
 
   // Marcas de registro nos quatro cantos da área das respostas.
   for (const lx of [3, 3 + profile.widthMm])
@@ -190,20 +206,19 @@ function halfPlan({ kind, snapshot, profile, top, filled }) {
       });
       profile.labels.forEach((label, index) => {
         const c = at(start + 3 + index * profile.columnSpacingMm, ly);
-        const chosen = filled && filled[number - 1] === label;
         plan.circles.push({
           x: c.x,
           y: c.y,
           r: profile.radiusMm,
-          filled: chosen,
-          letter: chosen ? null : label,
+          filled: false,
+          letter: label,
         });
       });
     }
   });
 
-  // O QR só existe na metade do aluno; a do gabarito fica sem identificação.
-  if (student) plan.qr = { x: MARGIN_X + 4, y: graphicTop, size: QR_MM };
+  // QR à direita, no topo do cartão, como no exemplo.
+  plan.qr = { x: QR_X, y: top + 1, size: QR_MM };
   return plan;
 }
 
@@ -219,29 +234,13 @@ export function studentPairPlan(first, second = null) {
     throw new Error('Os dois cartões precisam ser do mesmo modelo compacto.');
   const questions = flattenQuestions(first);
   const profile = compactCardProfile(template, questions.length);
-  const halves = [
-    halfPlan({
-      kind: 'student',
-      snapshot: first,
-      profile,
-      top: HALF_TOP[0],
-      filled: null,
-    }),
-  ];
+  const halves = [halfPlan({ snapshot: first, profile, top: HALF_TOP[0] })];
   if (second)
-    halves.push(
-      halfPlan({
-        kind: 'student',
-        snapshot: second,
-        profile,
-        top: HALF_TOP[1],
-        filled: null,
-      }),
-    );
+    halves.push(halfPlan({ snapshot: second, profile, top: HALF_TOP[1] }));
   return {
     widthMm: PAGE_W,
     heightMm: PAGE_H,
-    cut: { y: CUT_Y, x1: 6, x2: PAGE_W - 6 },
+    cut: { y: CUT_Y, x1: CUT_X1, x2: CUT_X2 },
     halves,
     questionCount: questions.length,
   };
@@ -254,28 +253,15 @@ export function cardSheetPlan(snapshot) {
       'Gabarito duplo está disponível somente nos modelos compactos.',
     );
   const questions = flattenQuestions(snapshot);
-  const profile = compactCardProfile(template, questions.length);
-  const filled = correctLabelsFor(questions, profile.labels);
-  const halves = [
-    halfPlan({
-      kind: 'student',
-      snapshot,
-      profile: { ...profile, questionCount: questions.length },
-      top: HALF_TOP[0],
-      filled: null,
-    }),
-    halfPlan({
-      kind: 'answer-key',
-      snapshot,
-      profile: { ...profile, questionCount: questions.length },
-      top: HALF_TOP[1],
-      filled,
-    }),
-  ];
+  const profile = {
+    ...compactCardProfile(template, questions.length),
+    questionCount: questions.length,
+  };
+  const halves = HALF_TOP.map((top) => halfPlan({ snapshot, profile, top }));
   return {
     widthMm: PAGE_W,
     heightMm: PAGE_H,
-    cut: { y: CUT_Y, x1: 6, x2: PAGE_W - 6 },
+    cut: { y: CUT_Y, x1: CUT_X1, x2: CUT_X2 },
     halves,
     questionCount: questions.length,
   };
