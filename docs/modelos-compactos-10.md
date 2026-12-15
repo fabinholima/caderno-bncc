@@ -19,14 +19,14 @@ Uma foto com dois ou mais cartões (por exemplo, a folha A4 com dois cartões de
 
 ## Gabarito duplo
 
-Na montagem, marque **Gabarito duplo (cartão e gabarito na mesma folha)** para os modelos compactos. Cada versão gera, além de `prova.pdf` e `gabarito.pdf`, um `gabarito-duplo.pdf`: uma folha A4 com duas metades separadas por linha de corte. A metade de cima é o cartão-resposta do aluno, com QR da aplicação; a de baixo é o gabarito do professor da mesma versão, com as esferas corretas pintadas e sem QR.
+A opção **Gabarito duplo (cartão e gabarito na mesma folha)** está desativada em todos os modelos: o construtor mostra o checkbox desabilitado e a API recusa `gabaritoDuplo: true`. O worker não gera mais `gabarito-duplo.pdf`.
 
-O PDF fica disponível em `GET /api/render-jobs/:id/gabarito-duplo` e aparece na lista de versões como **Gabarito duplo** somente quando foi gerado. A opção é recusada na API para modelos que não são compactos. O PDF é desenhado diretamente pelo worker (`services/renderer/card-sheet.mjs`, com `pdf-lib`), sem ConTeXt. As marcas e as esferas usam a geometria de `lib/compact-assessment.mjs`, a mesma que o leitor OMR usa, então a folha do professor e o cartão do aluno são lidos nas mesmas posições.
+Os modelos compactos também não têm lote de duas folhas de alunos por A4: a API recusa `layout=duas` no lote de cartões. O cartão de cada aluno sai sozinho, uma folha por aluno. As marcas e as esferas do cartão usam a geometria de `lib/compact-assessment.mjs`, a mesma que o leitor OMR usa.
 
 ## Verificação focada
 
 ```sh
-node --test services/renderer/compact-assessment.test.mjs services/renderer/card-sheet.test.mjs services/renderer/template-registry.test.mjs services/omr/card-reading.test.mjs
+node --test services/renderer/compact-assessment.test.mjs services/renderer/template-registry.test.mjs services/omr/card-reading.test.mjs
 .venv-omr/bin/python -m unittest services/omr/test_compact_card.py
 pnpm exec tsc --noEmit --incremental false
 pnpm build
