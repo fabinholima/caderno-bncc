@@ -93,12 +93,12 @@ export const createAssessmentSchema = z
       .default([]),
   })
   .superRefine((value, context) => {
-    // Cartão duplo não é gerado para os modelos compactos.
-    if (value.gabaritoDuplo)
+    if (value.gabaritoDuplo && !isCompactTemplate(value.template))
       context.addIssue({
         code: 'custom',
         path: ['gabaritoDuplo'],
-        message: 'O gabarito duplo não está disponível para este modelo.',
+        message:
+          'O gabarito duplo está disponível somente nos modelos compactos.',
       });
     if (isCompactTemplate(value.template) && value.paper !== 'A4')
       context.addIssue({

@@ -24,6 +24,9 @@ import {
   selectFinalAnswerCardPage,
 } from './answer-card-batches.mjs';
 import { blankPagesToEvenCount, blankPdfBuffer } from './duplex-batches.mjs';
+import { isCompactTemplate } from '../../lib/compact-assessment.mjs';
+import { renderStudentPairPdf } from '../renderer/card-sheet.mjs';
+import { zintQrPng } from '../renderer/student-qr.mjs';
 
 const projectRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -147,6 +150,46 @@ export function missingNumberWarning(rows) {
   return `${missing} aluno(s) sem número na turma: o Nº sai em branco na prova. Cadastre o número na turma antes de imprimir.`;
 }
 
+// Monta o snapshot de um aluno como o worker faz antes de desenhar o cartão.
+function studentBatchSnapshot(job) {
+  const snapshot = job.snapshot;
+  return {
+    ...snapshot,
+    assessment: {
+      ...snapshot.assessment,
+      header: { ...snapshot.assessment?.header, className: job.class_name },
+    },
+    candidate: {
+      name: job.student_name,
+      registration: job.registration,
+      number: job.student_number,
+      photoDataUrl: '',
+    },
+    version: { ...snapshot.version, qrPayload: job.qr_payload },
+  };
+}
+
+// Folhas A4 com dois cartões de alunos (um em cima, outro embaixo). Cada folha
+// é uma página, seguida de verso em branco, como nos cartões individuais.
+async function pairedAnswerCardSources(rows, batchDirectory, blankPath) {
+  const snapshots = rows.map(studentBatchSnapshot);
+  const sources = [];
+  for (let index = 0; index < snapshots.length; index += 2) {
+    const first = snapshots[index];
+    const second = snapshots[index + 1] ?? null;
+    const pdf = await renderStudentPairPdf(first, second, {
+      qrPngs: [
+        await zintQrPng(first.version?.qrPayload),
+        second ? await zintQrPng(second.version?.qrPayload) : null,
+      ],
+    });
+    const file = path.join(batchDirectory, `sheet-${index / 2 + 1}.pdf`);
+    await writeFile(file, pdf);
+    sources.push(file, blankPath);
+  }
+  return sources;
+}
+
 export async function getApplicationBatchFile({
   institutionId,
   applicationId,
@@ -194,18 +237,34 @@ export async function getApplicationBatchFile({
     };
   const state = applicationBatchState(jobs.rows);
   if (state.error) return state;
-  // Duas folhas de alunos por A4 não são geradas para nenhum modelo.
-  if (kind === 'answer-card' && layout === 'duas')
+  const pairedLayout = kind === 'answer-card' && layout === 'duas';
+  if (
+    kind === 'answer-card' &&
+    !pairedLayout &&
+    jobs.rows.some((job) => job.template_version === 'compacto-50-v1')
+  )
     return {
       status: 422,
-      error: 'As duas folhas por A4 não estão disponíveis para este modelo.',
+      error:
+        'O cartão-resposta de 50 questões é uma folha isolada: use o lote com duas folhas por A4.',
+    };
+  if (
+    pairedLayout &&
+    jobs.rows.some((job) => !isCompactTemplate(job.template_version))
+  )
+    return {
+      status: 422,
+      error:
+        'As duas folhas por A4 estão disponíveis somente nos modelos compactos.',
     };
   const batchDirectory = await mkdtemp(path.join(tmpdir(), 'caderno-batch-'));
   try {
     const sources = [];
     const blankPath = path.join(batchDirectory, 'blank-page.pdf');
     await writeFile(blankPath, blankPdfBuffer());
-    for (const [index, job] of jobs.rows.entries()) {
+    // No layout em duas folhas, os cartões são montados a partir dos dados do aluno.
+    const perStudentJobs = pairedLayout ? [] : jobs.rows;
+    for (const [index, job] of perStudentJobs.entries()) {
       const contents = await readRenderArtifact({
         entry: job.output_manifest?.studentPdf,
         outputRoot,
@@ -278,6 +337,14 @@ export async function getApplicationBatchFile({
       }
       if (blankPagesToEvenCount(sheetPages)) sources.push(blankPath);
     }
+    if (pairedLayout)
+      sources.push(
+        ...(await pairedAnswerCardSources(
+          jobs.rows,
+          batchDirectory,
+          blankPath,
+        )),
+      );
     const destination = path.join(
       batchDirectory,
       `${applicationId}-${crypto.randomUUID()}.pdf`,
