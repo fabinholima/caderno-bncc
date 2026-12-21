@@ -1,3 +1,4 @@
+import { portugueseMathFunctions } from '../../../lib/context-math-functions.mjs';
 import {
   fiveOptionAnswerBlock,
   fiveOptionAnswerSheet,
@@ -85,6 +86,7 @@ ${fiveOptionAnswerSheet(questionCount)}
 \\usemodule[basicexam][mode=student]
 \\usemodule[units]
 \\def\\lqd{\\m{\\char"1D4C1}}
+${portugueseMathFunctions}
 \\def\\halfr{\\frac[vfactor=500, method=horizontal]{1}{2}}
 \\setupunittext[liter=L]
 \\setupformulas[align=flushleft]

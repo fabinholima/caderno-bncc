@@ -35,6 +35,7 @@ export function questionCodePrefix(subject) {
 }
 import { prepareChemicalStructureBlocks } from './chemical-structures.mjs';
 import { unsafeContextCode } from '../../lib/context-safety.mjs';
+import { portugueseMathFunctionCommands } from '../../lib/context-math-functions.mjs';
 import {
   withoutEmbeddedMetaPost,
   validMetaPost,
@@ -172,6 +173,7 @@ const allowedMathCommands = new Set([
   'ldots',
   'vdots',
   'ddots',
+  ...portugueseMathFunctionCommands,
 ]);
 
 export const mathFormulaSchema = z

@@ -1,3 +1,4 @@
+import { portugueseMathFunctions } from '../../../lib/context-math-functions.mjs';
 import { renderAnswerCardHeader } from './answer-card-header.mjs';
 import { fiveOptionAnswerSheet } from './five-option-answer-grid.mjs';
 import { renderInstitutionalHeader } from './institutional-header.mjs';
@@ -125,6 +126,7 @@ ${answerCardHeader}
 \\usemodule[basicexam][mode=student]
 \\usemodule[units]
 \\def\\lqd{\\m{\\char"1D4C1}}
+${portugueseMathFunctions}
 \\def\\halfr{\\frac[vfactor=500, method=horizontal]{1}{2}}
 \\setupunittext[liter=L]
 \\setupformulas[align=flushleft]

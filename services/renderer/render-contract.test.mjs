@@ -618,6 +618,45 @@ test('renderiza lista romana e equação destacada como ambientes ConTeXt', asyn
   assert.match(tex, /\\stopformula/);
 });
 
+test('aceita sen e tg com \\operatorname e define a grafia brasileira em todos os layouts', async () => {
+  const snapshot = JSON.parse(
+    await readFile(
+      new URL('../../samples/assessment-snapshot.json', import.meta.url),
+    ),
+  );
+  snapshot.questions[0].statement = [
+    {
+      type: 'math',
+      tex: '\\operatorname{sen} x + \\operatorname{tg}(2x) = \\sen^2 x + \\tg x',
+    },
+    {
+      type: 'contextFormula',
+      code: '\\frac{\\operatorname{sen} x}{\\cos x} = \\tan x',
+    },
+  ];
+  for (const template of [
+    'basicexam-v1',
+    'simulado-v1',
+    'caderno-duas-colunas-v1',
+  ]) {
+    const tex = renderAssessment({
+      ...snapshot,
+      render: { ...snapshot.render, template },
+    });
+    assert.match(tex, /\\operatorname\{sen\} x \+ \\operatorname\{tg\}\(2x\)/);
+    assert.match(tex, /\\setupmathlabeltext\[pt\]\[tan=tg,/);
+    assert.match(tex, /\\definemathfunction\[sen\]/);
+    assert.match(tex, /\\definemathfunction\[tg\]/);
+    assert.match(
+      tex,
+      /\\protected\\def\\operatorname#1#\{\\CadernoOperatorName\}/,
+    );
+    assert.ok(
+      tex.indexOf('\\definemathfunction[sen]') < tex.indexOf('\\starttext'),
+    );
+  }
+});
+
 test('renderiza equação termoquímica com chemical e módulo units', async () => {
   const snapshot = JSON.parse(
     await readFile(

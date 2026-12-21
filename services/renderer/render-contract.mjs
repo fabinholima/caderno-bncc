@@ -17,6 +17,7 @@ import {
   hasCaretEscape,
   unsafeContextCode,
 } from '../../lib/context-safety.mjs';
+import { portugueseMathFunctionCommands } from '../../lib/context-math-functions.mjs';
 import {
   DEFAULT_RENDER_FONT,
   assertAssessmentQuestionStyle,
@@ -164,6 +165,7 @@ const allowedMathCommands = new Set([
   'ldots',
   'vdots',
   'ddots',
+  ...portugueseMathFunctionCommands,
 ]);
 
 function safeMath(formula) {
