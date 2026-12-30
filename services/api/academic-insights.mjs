@@ -26,7 +26,7 @@ export async function academicDashboard(identity, ownerId) {
          (SELECT count(*) FROM memberships m WHERE m.institution_id=$1 AND m.role IN ('admin','coordinator','teacher')
             AND m.status='active' AND $2::uuid IS NULL) teachers,
          (SELECT count(*) FROM classes c WHERE c.institution_id=$1 AND c.status='active' AND ${ownsClass('c', '$2')}) active_classes,
-         (SELECT count(*) FROM classes c WHERE c.institution_id=$1 AND c.status<>'active' AND ${ownsClass('c', '$2')}) closed_classes,
+         (SELECT count(*) FROM classes c WHERE c.institution_id=$1 AND c.status<>'active' AND c.deleted_at IS NULL AND ${ownsClass('c', '$2')}) closed_classes,
          (SELECT count(*) FROM student_enrollments se JOIN classes c ON c.id=se.class_id
             WHERE se.institution_id=$1 AND se.status='active' AND ${ownsClass('c', '$2')}) active_enrollments,
          (SELECT count(*) FROM academic_years ay WHERE ay.institution_id=$1) academic_years`,
@@ -43,7 +43,7 @@ export async function academicDashboard(identity, ownerId) {
       `SELECT ay.year,ay.status,
               count(se.id) FILTER (WHERE se.status='active') active_enrollments,
               count(se.id) total_enrollments,
-              count(DISTINCT c.id) classes
+              count(DISTINCT c.id) FILTER (WHERE c.deleted_at IS NULL) classes
        FROM academic_years ay
        LEFT JOIN classes c ON c.academic_year_id=ay.id AND ${ownsClass('c', '$2')}
        LEFT JOIN student_enrollments se ON se.class_id=c.id
@@ -114,7 +114,9 @@ async function enrollmentResults(enrollments, { published }) {
   const classIds = enrollments.map((e) => e.class_id).filter(Boolean);
   const studentIds = [...new Set(enrollments.map((e) => e.student_id))];
   if (!classIds.length) return new Map();
-  const version = published ? 'ar.published_version_id' : 'ar.current_version_id';
+  const version = published
+    ? 'ar.published_version_id'
+    : 'ar.current_version_id';
   const rows = await pool.query(
     `SELECT aa.class_id,aps.student_id,a.title,a.subject,aa.scheduled_at,
             v.percent,v.score,v.max_score,v.correct_count,v.valid_count,

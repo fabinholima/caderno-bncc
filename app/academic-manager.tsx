@@ -4,6 +4,8 @@ import { formString } from '@/lib/form-data';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
+  Archive,
+  ArchiveRestore,
   ArrowRight,
   BarChart3,
   CalendarCheck,
@@ -160,13 +162,18 @@ export function AcademicManager({
     useState<StudentProgress | null>(null);
   const [message, setMessage] = useState('');
   const [savingStudent, setSavingStudent] = useState<string | null>(null);
-  const [deletingClass, setDeletingClass] = useState<string | null>(null);
+  const [archivedClasses, setArchivedClasses] = useState<SchoolClass[]>([]);
+  const [showArchived, setShowArchived] = useState(false);
+  const [busyClass, setBusyClass] = useState<string | null>(null);
   const [inviteClass, setInviteClass] = useState<SchoolClass | null>(null);
   const [rosterClassId, setRosterClassId] = useState<string | null>(null);
   const refresh = useCallback(async () => {
     if (!apiUrl) return;
-    const [c, s, a, ap, sc] = await Promise.all([
+    const [c, ac, s, a, ap, sc] = await Promise.all([
       apiFetch(`${apiUrl}/api/classes`).then(
+        (r) => r.json() as Promise<ApiBody<SchoolClass[]>>,
+      ),
+      apiFetch(`${apiUrl}/api/classes?archived=true`).then(
         (r) => r.json() as Promise<ApiBody<SchoolClass[]>>,
       ),
       apiFetch(`${apiUrl}/api/students`).then(
@@ -183,6 +190,7 @@ export function AcademicManager({
       ),
     ]);
     setClasses(c.data || []);
+    setArchivedClasses(ac.data || []);
     setStudents(s.data || []);
     setAssessments(a.data || []);
     setApplications(ap.data || []);
@@ -837,11 +845,11 @@ export function AcademicManager({
     const studentCount = schoolClass.students || 0;
     if (
       !(await confirmAction(
-        `Excluir a turma “${schoolClass.name}” do ano ${schoolClass.schoolYear}? As matrículas e convites serão removidos, mas os cadastros dos ${studentCount} alunos serão preservados. Turmas com provas aplicadas não podem ser excluídas.`,
+        `Excluir a turma “${schoolClass.name}” do ano ${schoolClass.schoolYear}? As matrículas e convites serão encerrados, mas os cadastros dos ${studentCount} alunos serão preservados. Se houver provas ou redações aplicadas, elas continuam guardadas com as notas e respostas.`,
       ))
     )
       return;
-    setDeletingClass(schoolClass.id);
+    setBusyClass(schoolClass.id);
     setMessage('');
     try {
       const response = await apiFetch(
@@ -850,21 +858,55 @@ export function AcademicManager({
           method: 'DELETE',
         },
       );
-      const body = (await response.json()) as ApiBody<{ deleted: boolean }>;
+      const body = (await response.json()) as ApiBody<{
+        deleted: boolean;
+        historyKept?: boolean;
+      }>;
       if (!response.ok || !body.data?.deleted)
         throw new Error(body.error || 'Não foi possível excluir a turma.');
-      setClasses((current) =>
-        current.filter((item) => item.id !== schoolClass.id),
-      );
+      await refresh();
       setMessage(
-        `A turma ${schoolClass.name} foi excluída. Os cadastros dos alunos foram preservados.`,
+        `A turma ${schoolClass.name} foi excluída. ${body.data.historyKept ? 'As provas, notas e os cadastros dos alunos foram preservados.' : 'Os cadastros dos alunos foram preservados.'}`,
       );
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : 'Erro ao excluir a turma.',
       );
     } finally {
-      setDeletingClass(null);
+      setBusyClass(null);
+    }
+  };
+
+  const archiveClass = async (schoolClass: SchoolClass, archived: boolean) => {
+    if (
+      archived &&
+      !(await confirmAction(
+        `Arquivar a turma “${schoolClass.name}” do ano ${schoolClass.schoolYear}? Ela sai das listas e não recebe novas provas nem alunos. Provas, notas e matrículas continuam guardadas, e você pode desarquivar quando quiser.`,
+      ))
+    )
+      return;
+    setBusyClass(schoolClass.id);
+    setMessage('');
+    try {
+      const response = await apiFetch(
+        `${apiUrl}/api/classes/${schoolClass.id}/${archived ? 'archive' : 'unarchive'}`,
+        { method: 'POST' },
+      );
+      const body = (await response.json()) as ApiBody<{ archived: boolean }>;
+      if (!response.ok || !body.data)
+        throw new Error(body.error || 'Não foi possível alterar a turma.');
+      await refresh();
+      setMessage(
+        archived
+          ? `A turma ${schoolClass.name} foi arquivada. Ela está em “Arquivadas”.`
+          : `A turma ${schoolClass.name} voltou para a lista de turmas.`,
+      );
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : 'Erro ao alterar a turma.',
+      );
+    } finally {
+      setBusyClass(null);
     }
   };
 
@@ -897,7 +939,8 @@ export function AcademicManager({
         question.type,
       ),
     ).length ?? 0;
-  const visibleClasses = classes.filter((item) => {
+  const listedClasses = showArchived ? archivedClasses : classes;
+  const visibleClasses = listedClasses.filter((item) => {
     const query = classSearch.trim().toLocaleLowerCase('pt-BR');
     return (
       (!query ||
@@ -3007,14 +3050,28 @@ export function AcademicManager({
           <header className="border-b p-4 font-semibold">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-semibold">Turmas cadastradas</h2>
+                <h2 className="font-semibold">
+                  {showArchived ? 'Turmas arquivadas' : 'Turmas cadastradas'}
+                </h2>
                 <p className="mt-1 text-xs font-normal text-slate-500">
-                  {visibleClasses.length} de {classes.length} turmas
+                  {visibleClasses.length} de {listedClasses.length} turmas
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" className="h-9" onClick={openClassDialog}>
                   <Plus /> Nova turma
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-9"
+                  aria-pressed={showArchived}
+                  onClick={() => setShowArchived((current) => !current)}
+                >
+                  <Archive />
+                  {showArchived
+                    ? 'Ver turmas ativas'
+                    : `Arquivadas (${archivedClasses.length})`}
                 </Button>
                 <Input
                   aria-label="Buscar turma ou escola"
@@ -3030,7 +3087,7 @@ export function AcademicManager({
                   className="[&>select]:h-9 [&>select]:text-sm"
                 >
                   <option value="">Todas as etapas</option>
-                  {Array.from(new Set(classes.map((item) => item.grade)))
+                  {Array.from(new Set(listedClasses.map((item) => item.grade)))
                     .sort()
                     .map((grade) => (
                       <option key={grade} value={grade}>
@@ -3045,7 +3102,9 @@ export function AcademicManager({
                   className="[&>select]:h-9 [&>select]:text-sm"
                 >
                   <option value="">Todos os anos</option>
-                  {Array.from(new Set(classes.map((item) => item.schoolYear)))
+                  {Array.from(
+                    new Set(listedClasses.map((item) => item.schoolYear)),
+                  )
                     .sort((a, b) => b - a)
                     .map((year) => (
                       <option key={year} value={year}>
@@ -3084,14 +3143,16 @@ export function AcademicManager({
                       {x.students} alunos
                     </span>
                     <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-9"
-                        onClick={() => setInviteClass(x)}
-                      >
-                        <Users /> Escola e convites
-                      </Button>
+                      {!showArchived && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-9"
+                          onClick={() => setInviteClass(x)}
+                        >
+                          <Users /> Escola e convites
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         variant="outline"
@@ -3100,25 +3161,35 @@ export function AcademicManager({
                       >
                         <Printer /> Imprimir lista com fotos
                       </Button>
+                      {!showArchived && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-9"
+                          onClick={() => openEditClassDialog(x)}
+                        >
+                          <Pencil /> Editar turma
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         variant="outline"
                         className="h-9"
-                        onClick={() => openEditClassDialog(x)}
+                        disabled={busyClass !== null}
+                        onClick={() => void archiveClass(x, !showArchived)}
                       >
-                        <Pencil /> Editar turma
+                        {showArchived ? <ArchiveRestore /> : <Archive />}
+                        {showArchived ? 'Desarquivar turma' : 'Arquivar turma'}
                       </Button>
                       <Button
                         type="button"
                         variant="outline"
                         className="h-9 border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-800"
-                        disabled={deletingClass !== null}
+                        disabled={busyClass !== null}
                         onClick={() => void removeClass(x)}
                       >
                         <Trash2 />
-                        {deletingClass === x.id
-                          ? 'Excluindo…'
-                          : 'Excluir turma'}
+                        Excluir turma
                       </Button>
                     </div>
                   </div>
@@ -3127,9 +3198,11 @@ export function AcademicManager({
             </div>
           ) : (
             <p className="p-6 text-sm text-slate-500">
-              {classes.length
+              {listedClasses.length
                 ? 'Nenhuma turma corresponde aos filtros selecionados.'
-                : 'Nenhuma turma cadastrada. Crie uma turma acima para começar.'}
+                : showArchived
+                  ? 'Nenhuma turma arquivada.'
+                  : 'Nenhuma turma cadastrada. Crie uma turma acima para começar.'}
             </p>
           )}
         </section>

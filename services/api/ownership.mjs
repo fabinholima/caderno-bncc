@@ -42,7 +42,9 @@ export const ownsScan = (cs, p) =>
 
 // Consulta de posse por tipo de registro: confirma tenant e dono num só passo.
 const checks = {
-  class: `SELECT 1 FROM classes c WHERE c.id=$1 AND c.institution_id=$2 AND ${ownsClass('c', '$3')}`,
+  class: `SELECT 1 FROM classes c WHERE c.id=$1 AND c.institution_id=$2 AND c.deleted_at IS NULL AND ${ownsClass('c', '$3')}`,
+  // Turma arquivada pode ser consultada, mas não recebe alunos nem provas.
+  openClass: `SELECT 1 FROM classes c WHERE c.id=$1 AND c.institution_id=$2 AND c.archived_at IS NULL AND ${ownsClass('c', '$3')}`,
   student: `SELECT 1 FROM students s WHERE s.id=$1 AND s.institution_id=$2 AND ${ownsStudent('s', '$3')}`,
   assessment: `SELECT 1 FROM assessments a WHERE a.id=$1 AND a.institution_id=$2 AND ${ownsAssessment('a', '$3')}`,
   assessmentVersion: `SELECT 1 FROM assessment_versions av JOIN assessments a ON a.id=av.assessment_id WHERE av.id=$1 AND a.institution_id=$2 AND ${ownsAssessment('a', '$3')}`,
@@ -57,7 +59,7 @@ const checks = {
   essayEntry: `SELECT 1 FROM essay_application_students eas JOIN essay_applications ea ON ea.id=eas.application_id WHERE eas.id=$1 AND ea.institution_id=$2 AND ${ownsEssayApplication('ea', '$3')}`,
   essayScanPage: `SELECT 1 FROM essay_scan_pages p JOIN essay_applications ea ON ea.id=p.application_id WHERE p.id=$1 AND ea.institution_id=$2 AND ${ownsEssayApplication('ea', '$3')}`,
   essayFile: `SELECT 1 FROM essay_submission_files f JOIN essay_submissions sub ON sub.id=f.submission_id JOIN essay_application_students eas ON eas.id=sub.application_student_id JOIN essay_applications ea ON ea.id=eas.application_id WHERE f.id=$1 AND ea.institution_id=$2 AND ${ownsEssayApplication('ea', '$3')}`,
-  joinRequest: `SELECT 1 FROM class_join_requests r JOIN classes c ON c.id=r.class_id WHERE r.id=$1 AND r.institution_id=$2 AND ${ownsClass('c', '$3')}`,
+  joinRequest: `SELECT 1 FROM class_join_requests r JOIN classes c ON c.id=r.class_id WHERE r.id=$1 AND r.institution_id=$2 AND c.archived_at IS NULL AND ${ownsClass('c', '$3')}`,
 };
 
 const notFound = () =>
@@ -84,6 +86,10 @@ export async function assertOwnership(identity, kind, id, db = pool) {
 // Rotas com ID na URL e o tipo de registro que o ID representa. A guarda roda
 // antes dos handlers, então nenhum deles precisa repetir a checagem.
 const routeKinds = [
+  [
+    /^\/api\/classes\/([0-9a-f-]{36})\/(?:enrollments|students\/import|invite|join-)/i,
+    'openClass',
+  ],
   [/^\/api\/classes\/([0-9a-f-]{36})(?:\/|$)/i, 'class'],
   [/^\/api\/students\/([0-9a-f-]{36})(?:\/|$)/i, 'student'],
   [/^\/api\/assessments\/([0-9a-f-]{36})(?:\/|$)/i, 'assessment'],

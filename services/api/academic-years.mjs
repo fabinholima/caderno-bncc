@@ -11,8 +11,7 @@ const fail = (message, statusCode) =>
 /** Administração e coordenação da instituição (ou administrador do portal). */
 export function canManageAcademicYears(identity) {
   return Boolean(
-    identity?.portalAdmin ||
-    ['admin', 'coordinator'].includes(identity?.role),
+    identity?.portalAdmin || ['admin', 'coordinator'].includes(identity?.role),
   );
 }
 
@@ -102,7 +101,15 @@ export async function listAcademicYears(identity) {
   return r.rows.map(yearFromRow);
 }
 
-async function audit(client, identity, action, entityId, before, after, reason) {
+async function audit(
+  client,
+  identity,
+  action,
+  entityId,
+  before,
+  after,
+  reason,
+) {
   await client.query(
     `INSERT INTO audit_log(institution_id,user_id,action,entity_type,entity_id,before_data,after_data,reason)
      VALUES($1,$2,$3,'academic_year',$4,$5,$6,$7)`,
@@ -330,7 +337,10 @@ export async function academicYearClosingCheck(identity, yearId) {
     [yearId, identity.institutionId],
   );
   if (!year.rowCount) throw fail('Ano letivo não encontrado.', 404);
-  return { year: yearFromRow(year.rows[0]), ...(await closingReport(pool, yearId)) };
+  return {
+    year: yearFromRow(year.rows[0]),
+    ...(await closingReport(pool, yearId)),
+  };
 }
 
 /**
@@ -351,10 +361,7 @@ export async function closeAcademicYear(identity, yearId, input = {}) {
     return await transaction(async (client) => {
       const before = await lockYear(client, identity, yearId);
       if (v.confirmYear !== before.year)
-        throw fail(
-          `Para confirmar, informe o ano letivo ${before.year}.`,
-          422,
-        );
+        throw fail(`Para confirmar, informe o ano letivo ${before.year}.`, 422);
       if (!['planning', 'active'].includes(before.status))
         throw fail('Este ano letivo já está encerrado ou arquivado.', 409);
       // Impede novas leituras e notas enquanto o diagnóstico é refeito.
@@ -452,7 +459,14 @@ export async function deleteAcademicYear(identity, yearId) {
       );
       await client.query("SET LOCAL ufaprova.allow_history_purge='off'");
       await client.query('DELETE FROM academic_years WHERE id=$1', [yearId]);
-      await audit(client, identity, 'academic_year.delete', yearId, before, null);
+      await audit(
+        client,
+        identity,
+        'academic_year.delete',
+        yearId,
+        before,
+        null,
+      );
       return { id: yearId, deleted: true };
     });
   } catch (error) {
@@ -488,11 +502,26 @@ export async function archiveAcademicYear(identity, yearId, input = {}) {
         [yearId],
       );
       const after = await reloadYear(client, yearId);
-      await audit(client, identity, 'academic_year.archive', yearId, before, after, reason);
+      await audit(
+        client,
+        identity,
+        'academic_year.archive',
+        yearId,
+        before,
+        after,
+        reason,
+      );
       await client.query(
         `INSERT INTO academic_events(institution_id,academic_year_id,event_type,actor_id,reason,before_data,after_data)
          VALUES($1,$2,'year_status_changed',$3,$4,$5,$6)`,
-        [identity.institutionId, yearId, identity.userId ?? null, reason ?? '', before, after],
+        [
+          identity.institutionId,
+          yearId,
+          identity.userId ?? null,
+          reason ?? '',
+          before,
+          after,
+        ],
       );
       return after;
     });
@@ -532,16 +561,32 @@ export async function reopenAcademicYear(identity, yearId, input = {}) {
         `UPDATE student_enrollments se SET status='active',exit_date=NULL
          WHERE se.academic_year_id=$1 AND se.status='completed'
            AND EXISTS (SELECT 1 FROM class_enrollments ce
+                       JOIN classes c ON c.id=ce.class_id AND c.deleted_at IS NULL
                        WHERE ce.class_id=se.class_id AND ce.student_id=se.student_id)`,
         [yearId],
       );
       await client.query("SET LOCAL ufaprova.allow_enrollment_reversal='off'");
       const after = await reloadYear(client, yearId);
-      await audit(client, identity, 'academic_year.reopen', yearId, before, after, reason);
+      await audit(
+        client,
+        identity,
+        'academic_year.reopen',
+        yearId,
+        before,
+        after,
+        reason,
+      );
       await client.query(
         `INSERT INTO academic_events(institution_id,academic_year_id,event_type,actor_id,reason,before_data,after_data)
          VALUES($1,$2,'year_reopened',$3,$4,$5,$6)`,
-        [identity.institutionId, yearId, identity.userId ?? null, reason, before, after],
+        [
+          identity.institutionId,
+          yearId,
+          identity.userId ?? null,
+          reason,
+          before,
+          after,
+        ],
       );
       return after;
     });

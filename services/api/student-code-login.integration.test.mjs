@@ -29,7 +29,7 @@ test(
  CREATE TABLE memberships(institution_id uuid REFERENCES institutions(id),user_id uuid REFERENCES users(id),role text CHECK(role IN('admin','coordinator','teacher')),PRIMARY KEY(institution_id,user_id));
  CREATE TABLE user_sessions(id uuid DEFAULT gen_random_uuid(),user_id uuid,token_hash text UNIQUE,expires_at timestamptz,last_seen_at timestamptz DEFAULT now(),global_bank boolean DEFAULT false,last_ip inet,user_agent text);
  CREATE TABLE audit_log(institution_id uuid,user_id uuid,action text,entity_type text,entity_id text);
- CREATE TABLE classes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),institution_id uuid,name text,school_id uuid,created_by uuid);
+ CREATE TABLE classes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),institution_id uuid,name text,school_id uuid,created_by uuid,archived_at timestamptz,deleted_at timestamptz);
  CREATE TABLE class_subjects(class_id uuid,teacher_id uuid,subject text);
  CREATE TABLE students(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),institution_id uuid,name text,registration text,active boolean DEFAULT true,teacher_id uuid,access_code text,selfie_data_url text NOT NULL DEFAULT '',status text,adapted_exam boolean NOT NULL DEFAULT false,UNIQUE(institution_id,registration));
  CREATE UNIQUE INDEX students_access_code_unique ON students(lower(access_code));

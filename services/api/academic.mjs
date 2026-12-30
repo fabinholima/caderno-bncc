@@ -64,7 +64,11 @@ export const applicationSchema = z.object({
     .refine((ids) => new Set(ids).size === ids.length)
     .optional(),
 });
-export async function listClasses({ institutionId, ownerId = null }) {
+export async function listClasses({
+  institutionId,
+  ownerId = null,
+  archived = false,
+}) {
   const r = await pool.query({
     // Escola da própria turma; turmas antigas usam a escola do convite.
     text: `SELECT c.id,c.name,c.grade,c.school_year,es.id school_id,es.name school_name,
@@ -73,10 +77,11 @@ export async function listClasses({ institutionId, ownerId = null }) {
            LEFT JOIN class_enrollments ce ON ce.class_id=c.id
            LEFT JOIN class_invites ci ON ci.class_id=c.id AND ci.active
            LEFT JOIN educator_schools es ON es.id=coalesce(c.school_id,ci.school_id)
-           WHERE c.institution_id=$1 AND ${ownsClass('c', '$2')}
+           WHERE c.institution_id=$1 AND c.deleted_at IS NULL
+             AND (c.archived_at IS NOT NULL)=$3 AND ${ownsClass('c', '$2')}
            GROUP BY c.id,es.id,es.name
            ORDER BY c.school_year DESC,c.name`,
-    values: [institutionId, ownerId],
+    values: [institutionId, ownerId, archived],
   });
   return r.rows.map((x) => ({
     id: x.id,
@@ -161,35 +166,138 @@ export async function updateClass({ institutionId, userId, classId, input }) {
     schoolName: school.rows[0]?.name || null,
   };
 }
-export async function deleteClass({ institutionId, classId }) {
+// Arquivar só tira a turma das listas: alunos, matrículas, provas e notas ficam
+// como estão e a turma pode voltar.
+export async function setClassArchived({
+  institutionId,
+  userId = null,
+  classId,
+  archived,
+}) {
+  return transaction(async (client) => {
+    const found = await client.query(
+      `SELECT name,school_year,archived_at FROM classes
+       WHERE id=$1 AND institution_id=$2 AND deleted_at IS NULL FOR UPDATE`,
+      [classId, institutionId],
+    );
+    if (!found.rowCount)
+      throw Object.assign(new Error('Turma não encontrada.'), {
+        statusCode: 404,
+      });
+    const schoolClass = found.rows[0];
+    if (Boolean(schoolClass.archived_at) === archived)
+      return { id: classId, archived };
+    if (!archived) {
+      const sameName = await client.query(
+        `SELECT 1 FROM classes WHERE institution_id=$1 AND name=$2
+           AND school_year=$3 AND archived_at IS NULL`,
+        [institutionId, schoolClass.name, schoolClass.school_year],
+      );
+      if (sameName.rowCount)
+        throw Object.assign(
+          new Error(
+            `Já existe outra turma “${schoolClass.name}” em ${schoolClass.school_year}. Renomeie-a antes de desarquivar esta.`,
+          ),
+          { statusCode: 409 },
+        );
+    }
+    // Ao voltar, a turma acompanha a situação do ano letivo dela.
+    await client.query(
+      archived
+        ? "UPDATE classes SET status='archived',archived_at=now() WHERE id=$1"
+        : `UPDATE classes c SET archived_at=NULL,
+             status=CASE WHEN ay.status IN ('closed','archived') THEN ay.status ELSE 'active' END
+           FROM academic_years ay WHERE c.id=$1 AND ay.id=c.academic_year_id`,
+      [classId],
+    );
+    await client.query(
+      `INSERT INTO audit_log(institution_id,user_id,action,entity_type,entity_id)
+       VALUES($1,$2,$3,'class',$4)`,
+      [
+        institutionId,
+        userId,
+        archived ? 'class.archive' : 'class.unarchive',
+        classId,
+      ],
+    );
+    return { id: classId, archived };
+  });
+}
+// Turma sem provas é apagada de vez. Turma com provas ou redações aplicadas sai
+// das listas (deleted_at), mas a linha e a lista de alunos ficam no banco: é
+// por elas que notas, cartões e o portal do aluno continuam acessíveis.
+export async function deleteClass({ institutionId, userId = null, classId }) {
   return transaction(async (client) => {
     const schoolClass = await client.query(
-      'SELECT id FROM classes WHERE id=$1 AND institution_id=$2 FOR UPDATE',
+      `SELECT id,name FROM classes
+       WHERE id=$1 AND institution_id=$2 AND deleted_at IS NULL FOR UPDATE`,
       [classId, institutionId],
     );
     if (!schoolClass.rowCount)
       throw Object.assign(new Error('Turma não encontrada.'), {
         statusCode: 404,
       });
+    // Os triggers de matrícula (migração 111) registram quem excluiu.
+    await client.query("SELECT set_config('ufaprova.actor_id',$1,true)", [
+      userId ?? '',
+    ]);
 
-    const applications = await client.query(
-      'SELECT EXISTS(SELECT 1 FROM assessment_applications WHERE class_id=$1) AS linked',
+    const history = await client.query(
+      `SELECT EXISTS(SELECT 1 FROM assessment_applications WHERE class_id=$1)
+           OR EXISTS(SELECT 1 FROM essay_applications WHERE class_id=$1) AS linked`,
       [classId],
     );
-    if (applications.rows[0]?.linked)
-      throw Object.assign(
-        new Error(
-          'Esta turma possui provas aplicadas ou histórico de respostas e não pode ser excluída.',
-        ),
-        { statusCode: 409 },
+    const historyKept = history.rows[0].linked;
+    if (historyKept) await hideClass(client, { userId, classId });
+    else
+      await client.query(
+        'DELETE FROM classes WHERE id=$1 AND institution_id=$2',
+        [classId, institutionId],
       );
-
     await client.query(
-      'DELETE FROM classes WHERE id=$1 AND institution_id=$2',
-      [classId, institutionId],
+      `INSERT INTO audit_log(institution_id,user_id,action,entity_type,entity_id,before_data)
+       VALUES($1,$2,'class.delete','class',$3,$4)`,
+      [
+        institutionId,
+        userId,
+        classId,
+        { name: schoolClass.rows[0].name, historyKept },
+      ],
     );
-    return { id: classId, deleted: true };
+    return { id: classId, deleted: true, historyKept };
   });
+}
+async function hideClass(client, { userId, classId }) {
+  await client.query(
+    "UPDATE classes SET status='archived',archived_at=coalesce(archived_at,now()),deleted_at=now() WHERE id=$1",
+    [classId],
+  );
+  await client.query(
+    'UPDATE class_invites SET active=false,deactivated_at=now() WHERE class_id=$1 AND active',
+    [classId],
+  );
+  await client.query(
+    `UPDATE class_join_requests SET status='rejected',decided_by=$2,decided_at=now()
+     WHERE class_id=$1 AND status='pending'`,
+    [classId, userId],
+  );
+  // Encerra a matrícula histórica, como o trigger faz ao tirar um aluno, mas
+  // sem apagar class_enrollments, de que o aluno depende para ver as notas.
+  await client.query(
+    `WITH closed AS (
+       UPDATE student_enrollments SET
+         status=CASE WHEN academic_outcome IN ('pending','recovery','cancelled') THEN 'cancelled'
+                     WHEN academic_outcome IN ('transferred','dropped') THEN academic_outcome
+                     ELSE 'completed' END,
+         exit_date=greatest(current_date,entry_date)
+       WHERE class_id=$1 AND status='active'
+       RETURNING *)
+     INSERT INTO academic_events(institution_id,student_id,enrollment_id,academic_year_id,event_type,actor_id,reason,after_data)
+     SELECT institution_id,student_id,id,academic_year_id,'enrollment_closed',$2::uuid,'Turma excluída',
+            jsonb_build_object('status',status,'class_name',class_name)
+     FROM closed`,
+    [classId, userId],
+  );
 }
 export async function createStudent({
   institutionId,
@@ -223,7 +331,7 @@ export async function listStudents({ institutionId, ownerId = null }) {
   const result = await pool.query({
     text: `SELECT s.id,s.registration,s.name,s.access_code,s.selfie_data_url AS "selfieDataUrl",s.active,s.status,s.adapted_exam AS "adaptedExam",i.name AS school_name,u.display_name AS teacher_name,lu.display_name AS "linkedAccountName",lu.email AS "linkedAccountEmail",
       -- Turmas do aluno (com o número da chamada): a página Alunos agrupa por turma.
-      coalesce((SELECT jsonb_agg(jsonb_build_object('classId',ce.class_id,'number',ce.number) ORDER BY ce.class_id) FROM class_enrollments ce WHERE ce.student_id=s.id),'[]') AS enrollments
+      coalesce((SELECT jsonb_agg(jsonb_build_object('classId',ce.class_id,'number',ce.number) ORDER BY ce.class_id) FROM class_enrollments ce JOIN classes c ON c.id=ce.class_id AND c.archived_at IS NULL WHERE ce.student_id=s.id),'[]') AS enrollments
       FROM students s JOIN institutions i ON i.id=s.institution_id LEFT JOIN users u ON u.id=s.teacher_id LEFT JOIN student_account_links l ON l.student_id=s.id AND l.institution_id=s.institution_id LEFT JOIN users lu ON lu.id=l.user_id WHERE s.institution_id=$1 AND ${ownsStudent('s', '$2')} ORDER BY s.name`,
     values: [institutionId, ownerId],
   });

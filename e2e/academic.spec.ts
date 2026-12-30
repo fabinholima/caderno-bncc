@@ -70,4 +70,35 @@ test.describe('gestão acadêmica', () => {
     await expect(page.getByText(`Ano letivo ${year} excluído.`)).toBeVisible();
     await expect(card).toHaveCount(0);
   });
+
+  test('arquiva, desarquiva e exclui uma turma', async ({ page }) => {
+    await page.getByRole('tab', { name: 'Turmas', exact: true }).click();
+    const name = `Turma ${Date.now()}`;
+    await page.getByRole('button', { name: 'Nova turma' }).click();
+    await page.getByLabel('Nome da turma').fill(name);
+    await page.getByLabel('Etapa de ensino').fill('Ensino Médio');
+    await page.getByRole('button', { name: 'Criar turma' }).click();
+    const card = page
+      .locator('article')
+      .filter({ has: page.getByRole('heading', { name }) });
+    const confirm = (label: string) =>
+      page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: label })
+        .click();
+
+    await card.getByRole('button', { name: 'Arquivar turma' }).click();
+    await confirm('Arquivar');
+    await expect(card).toHaveCount(0);
+    await page.getByRole('button', { name: /^Arquivadas/ }).click();
+    await expect(card).toBeVisible();
+    await card.getByRole('button', { name: 'Desarquivar turma' }).click();
+    await expect(card).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Ver turmas ativas' }).click();
+    await card.getByRole('button', { name: 'Excluir turma' }).click();
+    await confirm('Excluir');
+    await expect(page.getByText(`A turma ${name} foi excluída.`)).toBeVisible();
+    await expect(card).toHaveCount(0);
+  });
 });

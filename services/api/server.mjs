@@ -190,6 +190,7 @@ import {
   createApplication,
   createClass,
   deleteClass,
+  setClassArchived,
   updateClass,
   createStudent,
   enrollStudent,
@@ -1490,8 +1491,8 @@ const server = createServer(async (request, response) => {
         data: await createEssayApplication(
           identity,
           await ownedInput(await readJson(request, 16384), {
-            classId: 'class',
-            classIds: 'class',
+            classId: 'openClass',
+            classIds: 'openClass',
           }),
         ),
       });
@@ -1684,6 +1685,7 @@ const server = createServer(async (request, response) => {
         data: await listClasses({
           institutionId,
           ownerId: teacherScope(identity),
+          archived: url.searchParams.get('archived') === 'true',
         }),
       });
     if (request.method === 'POST' && url.pathname === '/api/classes')
@@ -1694,11 +1696,26 @@ const server = createServer(async (request, response) => {
           input: await readJson(request),
         }),
       });
+    const classArchiveMatch =
+      request.method === 'POST' &&
+      url.pathname.match(
+        /^\/api\/classes\/([0-9a-f-]{36})\/(archive|unarchive)$/i,
+      );
+    if (classArchiveMatch)
+      return json(response, 200, {
+        data: await setClassArchived({
+          institutionId,
+          userId,
+          classId: classArchiveMatch[1],
+          archived: classArchiveMatch[2].toLowerCase() === 'archive',
+        }),
+      });
     const classMatch = url.pathname.match(/^\/api\/classes\/([0-9a-f-]{36})$/i);
     if (classMatch && request.method === 'DELETE')
       return json(response, 200, {
         data: await deleteClass({
           institutionId,
+          userId,
           classId: classMatch[1],
         }),
       });
@@ -1915,7 +1932,7 @@ const server = createServer(async (request, response) => {
           userId,
           input: await ownedInput(await readJson(request), {
             assessmentId: 'assessment',
-            classId: 'class',
+            classId: 'openClass',
           }),
         }),
       });

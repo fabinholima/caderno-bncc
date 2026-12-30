@@ -35,7 +35,7 @@ test(
  CREATE TABLE memberships(institution_id uuid REFERENCES institutions(id),user_id uuid REFERENCES users(id),role text CHECK(role IN('admin','coordinator','teacher')),PRIMARY KEY(institution_id,user_id));
  CREATE TABLE user_sessions(id uuid DEFAULT gen_random_uuid(),user_id uuid,token_hash text UNIQUE,expires_at timestamptz,last_seen_at timestamptz DEFAULT now(),global_bank boolean DEFAULT false,last_ip inet,user_agent text);
  CREATE TABLE audit_log(institution_id uuid,user_id uuid,action text,entity_type text,entity_id text);
- CREATE TABLE classes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),institution_id uuid,name text,school_id uuid);
+ CREATE TABLE classes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),institution_id uuid,name text,school_id uuid,archived_at timestamptz,deleted_at timestamptz);
  CREATE TABLE students(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),institution_id uuid,name text,registration text,active boolean DEFAULT true,teacher_id uuid,access_code text,UNIQUE(institution_id,registration));
  CREATE TABLE class_enrollments(class_id uuid,student_id uuid,PRIMARY KEY(class_id,student_id));
  CREATE TABLE institution_subscriptions(institution_id uuid,plan_id text,status text DEFAULT 'trialing',period_started_at timestamptz,period_ends_at timestamptz);
