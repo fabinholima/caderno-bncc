@@ -1,4 +1,9 @@
+import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
+
+const databaseUrl =
+  process.env.DATABASE_URL ||
+  'postgresql://caderno:caderno_test@localhost:5432/caderno_test';
 
 // Gestão Acadêmica: painel de indicadores e ciclo de vida do ano letivo,
 // contra a API e o banco locais (sem dados simulados no frontend).
@@ -100,5 +105,82 @@ test.describe('gestão acadêmica', () => {
     await confirm('Excluir');
     await expect(page.getByText(`A turma ${name} foi excluída.`)).toBeVisible();
     await expect(card).toHaveCount(0);
+  });
+
+  test('exclui turmas com prova e com redação sem perder o histórico', async ({
+    page,
+  }) => {
+    const names = JSON.parse(
+      execFileSync('node', ['services/api/e2e-class-history.mjs'], {
+        encoding: 'utf8',
+        env: { ...process.env, DATABASE_URL: databaseUrl },
+      }),
+    ) as Record<
+      'examClass' | 'exam' | 'essayClass' | 'essay' | 'student',
+      string
+    >;
+    await page.reload();
+    const sidebar = page.locator('aside');
+    const openClasses = async () => {
+      await sidebar.getByRole('button', { name: /^Turmas e alunos/ }).click();
+      await page.getByRole('tab', { name: 'Turmas', exact: true }).click();
+    };
+    await openClasses();
+    for (const name of [names.examClass, names.essayClass]) {
+      const card = page
+        .locator('article')
+        .filter({ has: page.getByRole('heading', { name }) });
+      await expect(card.getByText('1 alunos')).toBeVisible();
+      await card.getByRole('button', { name: 'Excluir turma' }).click();
+      const dialog = page.getByRole('alertdialog');
+      await expect(dialog).toContainText('continuam guardadas');
+      await dialog.getByRole('button', { name: 'Excluir' }).click();
+      await expect(
+        page.getByText(
+          `A turma ${name} foi excluída. As provas, notas e os cadastros dos alunos foram preservados.`,
+        ),
+      ).toBeVisible();
+      await expect(card).toHaveCount(0);
+    }
+
+    // Continuam fora das listas depois de recarregar, inclusive das arquivadas.
+    await page.reload();
+    await openClasses();
+    await page.getByRole('button', { name: /^Arquivadas/ }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Turmas arquivadas' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: names.examClass }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('heading', { name: names.essayClass }),
+    ).toHaveCount(0);
+
+    // O aluno, a prova corrigida com a nota e a redação continuam acessíveis.
+    await page.getByRole('tab', { name: 'Alunos', exact: true }).click();
+    await page
+      .getByRole('textbox', { name: 'Buscar aluno em todas as turmas' })
+      .fill(names.student);
+    await expect(
+      page.getByRole('list', { name: 'Alunos encontrados' }),
+    ).toContainText(`${names.student}sem turma`);
+    await sidebar.getByRole('button', { name: 'Diagnosticar' }).click();
+    const exam = page.getByRole('button', {
+      name: `${names.exam}, ${names.examClass}: corrigida, 1 de 1 corrigidos`,
+    });
+    await exam.click();
+    await page.getByRole('tab', { name: 'Alunos (1)' }).click();
+    await expect(
+      page.getByRole('row').filter({ hasText: names.student }).first(),
+    ).toContainText('100%');
+    const history = sidebar.getByRole('button', { name: 'Histórico' });
+    if (!(await history.isVisible()))
+      await sidebar
+        .getByRole('button', { name: 'Redação', exact: true })
+        .click();
+    await history.click();
+    await page.getByRole('button', { name: new RegExp(names.essay) }).click();
+    await expect(page.getByText(names.student).first()).toBeVisible();
   });
 });
